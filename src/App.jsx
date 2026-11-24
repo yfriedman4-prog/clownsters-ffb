@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { buildHistoryScopes } from './utils/historyScopes.js'
+import { useHistoryPreferences } from './hooks/useHistoryPreferences.js'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import DashboardNavigation from './components/DashboardNavigation.jsx'
 import { validNavigationPage,restoreSectionPages } from './utils/navigation.js'
 import {
@@ -313,6 +315,8 @@ function readSavedNavigation() {
 }
 
 function App() {
+  const {includeCurrentSeason,setIncludeCurrentSeason}=useHistoryPreferences()
+  const historyScopes=useMemo(()=>buildHistoryScopes(historicalSeasons,{managerIds:managerRegistry.managers.map(m=>m.id),includeCurrentSeason}),[includeCurrentSeason])
   const [savedNavigation] = useState(readSavedNavigation)
   const [mode, setMode] = useState(savedNavigation?.mode ?? 'current')
   const [page, setPage] = useState(savedNavigation?.page ?? 'dashboard')
@@ -910,7 +914,9 @@ page !== 'history' &&
 ) : null}
 {mode === 'history' && page === 'overview' && (
 <HistoryOverview
-  availableSeasons={availableSeasons}
+  scopes={historyScopes}
+  onInclusionChange={setIncludeCurrentSeason}
+  availableSeasons={Object.keys(historyScopes.gameEligibleSeasons).map(Number)}
   historicalSeasons={completedHistoricalSeasons}
   getManagerName={getManagerName}
   onSelectManager={(managerId) => {

@@ -1,8 +1,11 @@
+import { scopedAggregate } from './historyIntegration.js'
 export function aggregateHistory(
   historicalSeasons,
   startSeason,
-  endSeason
+  endSeason,
+  { scopes } = {}
 ) {
+  if (scopes) return scopedAggregate(scopes,startSeason,endSeason,(history,from,to)=>aggregateHistory(history,from,to))
   const selectedSeasons = Object.values(historicalSeasons)
     .filter(
       (season) =>
