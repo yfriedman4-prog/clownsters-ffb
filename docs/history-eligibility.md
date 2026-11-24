@@ -76,3 +76,17 @@ The default weekly schedule expects each rostered manager once per regular week.
 - It never certifies full-season records, playoff qualification or championship results.
 - Explicit year ranges remain explicit. All Time/Modern upper bounds resolve from the chosen eligibility scope; fixed historical eras do not move.
 - No storage access, visible control, page connection or navigation change is implemented in Phase 2.
+
+## Dynamic era API (not activated)
+
+`resolveLeagueEras(seasonCollection, { startSeason?, endSeason? })` in `src/config/leagueEras.js` consumes an already chosen scope, such as `completedLeagueSeasons`, `completedRegularSeasons`, or `gameEligibleSeasons`. The resolver does not choose metric eligibility on behalf of consumers. It returns frozen `{ id, label, start, end, years }` records. High School and Revival definitions remain 2006–2009 and 2012–2017. Modern ends at the latest eligible year; All Time begins/ends at eligible extents. Explicit ranges intersect definitions without widening. An empty intersection returns null bounds and no years. `years` is the actual available-year list, so missing 2010/2011 never become slider entries. Existing production era controls have not been replaced.
+
+## Phase 3 integration recommendation
+
+1. Add a nonvisual adapter consuming these scopes, preserving the completed-only baselines and existing minimum-season rules. Unknown lifecycle or bracket data must remain explicit.
+2. Migrate game-based careers, H2H and game records first; then migrate fully observed weekly awards and scoring trends. Keep full-season records on `completedRegularSeasons`.
+3. Separate verified qualification and finalized achievements from legacy inference. Do not silently alter historical inference, the 2012 era tie discrepancy, or equal-year era scoring weights; any correction needs its own approved migration and baseline review.
+4. Connect one shared inclusion preference, dynamic timeframe controls and partial-season labels only after those metric-level adapters pass toggle-on/off fixtures. Keep explicit selected ranges stable.
+5. Extend importer/finalization behavior in a separately approved task. Required confirmations include bracket provenance, verified qualification/result evidence, and any future doubleheader/preseason formats. The preference and lifecycle contract documented here is a foundation, not a claim that existing imports emit these fields.
+
+`gameEligibleSeasons` retains canonical full schedules for inventory/timeframe resolution. It is **not** a safe replacement prop for old analytics that scan every matchup. Phase 3 must consume the completed-matchup and metric-specific scopes, not pass raw active seasons into those utilities.
