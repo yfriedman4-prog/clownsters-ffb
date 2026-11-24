@@ -323,15 +323,19 @@ function buildCareerRows(
   })
 }
 
-export function buildWeeklyHighScoreRows(historicalSeasons) {
+export function buildWeeklyHighScoreRows(historicalSeasons, {scopes} = {}) {
   const seasonCounts = new Map()
   const careerCounts = new Map()
 
   Object.values(historicalSeasons)
-    .filter((season) => season.seasonStatus !== 'in_progress')
+    // Unscoped callers retain the imported historical compatibility contract.
+    .filter((season) => scopes ? Boolean(scopes.gameEligibleSeasons[season.season]) : season.seasonStatus !== 'in_progress')
     .forEach((season) => {
       const weeks = new Map()
-      for (const matchup of season.matchups ?? []) {
+      const matches = scopes
+        ? scopes.fullyObservedRegularSeasonWeeks.filter(w => w.season === season.season).flatMap(w => w.matchups)
+        : season.matchups ?? []
+      for (const matchup of matches) {
         if (matchup.week < season.regularSeasonStartWeek ||
             matchup.week > season.regularSeasonEndWeek) continue
         if (!weeks.has(matchup.week)) weeks.set(matchup.week, new Map())
@@ -385,7 +389,7 @@ export function buildRecordBook(historicalSeasons, {scopes, startSeason = -Infin
   const gameRows = buildGameRecordRows(gameSeasons)
   const careerRows = buildCareerRows(careerSeasonRows, gameSeasons, scopes)
 
-  const weeklyHighScores = buildWeeklyHighScoreRows(historicalSeasons)
+  const weeklyHighScores = buildWeeklyHighScoreRows(gameSeasons, {scopes})
   const weeklySeasonRows = seasonRows.map((row) => ({
     ...row,
     weeklyHighScores: weeklyHighScores.seasonCounts.get(`${row.season}:${row.managerId}`)?.weeklyHighScores ?? 0,
