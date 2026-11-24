@@ -1,4 +1,6 @@
 import { buildHistoryScopes } from './utils/historyScopes.js'
+import { integratedSeason } from './utils/historyIntegration.js'
+import HistoryInclusionControl from './components/history/HistoryInclusionControl.jsx'
 import { useHistoryPreferences } from './hooks/useHistoryPreferences.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import DashboardNavigation from './components/DashboardNavigation.jsx'
@@ -317,6 +319,7 @@ function readSavedNavigation() {
 function App() {
   const {includeCurrentSeason,setIncludeCurrentSeason}=useHistoryPreferences()
   const historyScopes=useMemo(()=>buildHistoryScopes(historicalSeasons,{managerIds:managerRegistry.managers.map(m=>m.id),includeCurrentSeason}),[includeCurrentSeason])
+  const availableHistorySeasons=Object.keys(historyScopes.gameEligibleSeasons).map(Number).sort((a,b)=>b-a)
   const [savedNavigation] = useState(readSavedNavigation)
   const [mode, setMode] = useState(savedNavigation?.mode ?? 'current')
   const [page, setPage] = useState(savedNavigation?.page ?? 'dashboard')
@@ -328,8 +331,8 @@ function App() {
     setPage(sectionPages.current[next])
   }
   const [activeSeason, setActiveSeason] = useState(
-    availableSeasons.includes(savedNavigation?.activeSeason)
-      ? savedNavigation.activeSeason : availableSeasons[0]
+    Object.hasOwn(historicalSeasons,savedNavigation?.activeSeason)
+      ? savedNavigation.activeSeason : availableHistorySeasons[0]??availableSeasons[0]
   )
   const [selectedManagerId, setSelectedManagerId] = useState(savedNavigation?.selectedManagerId ?? null)
   const [rivalryOpponentId, setRivalryOpponentId] = useState(savedNavigation?.rivalryOpponentId ?? null)
@@ -350,8 +353,12 @@ function App() {
       // Navigation continues to work if browser storage is unavailable.
     }
   }, [mode, page, activeSeason, selectedManagerId, rivalryOpponentId, managersView, managerProfileOrigin])
-  const activeHistoricalSeason =
-  completedHistoricalSeasons[activeSeason]
+  const effectiveHistorySeason=availableHistorySeasons.includes(activeSeason)?activeSeason:availableHistorySeasons[0]
+  const activeHistoricalSeason=integratedSeason(historyScopes,effectiveHistorySeason)
+  const changeHistoryInclusion=value=>{
+    setIncludeCurrentSeason(value)
+    if(!value && activeSeason===historyScopes.activeSeason?.season)setActiveSeason(availableSeasons[0])
+  }
   const [selectedWeek, setSelectedWeek] = useState(1)
   const [selectedTeam, setSelectedTeam] = useState(null)
   const [pfMode, setPfMode] = useState('total')
@@ -730,13 +737,13 @@ const cumulativePointsChartData = Array.from(
   <div className="season navigation-season">
     <select
       className="season-select"
-      value={activeSeason}
+      value={effectiveHistorySeason}
       onChange={(event) => {
         setActiveSeason(Number(event.target.value))
       }}
       aria-label="Select season"
     >
-      {availableSeasons.map((year) => (
+      {availableHistorySeasons.map((year) => (
         <option key={year} value={year}>
           {year} Season
         </option>
@@ -915,7 +922,7 @@ page !== 'history' &&
 {mode === 'history' && page === 'overview' && (
 <HistoryOverview
   scopes={historyScopes}
-  onInclusionChange={setIncludeCurrentSeason}
+  onInclusionChange={changeHistoryInclusion}
   availableSeasons={Object.keys(historyScopes.gameEligibleSeasons).map(Number)}
   historicalSeasons={completedHistoricalSeasons}
   getManagerName={getManagerName}
@@ -2008,8 +2015,10 @@ page !== 'history' &&
 )}
 {page === 'history' && (
   <SeasonHistory
-    activeSeason={activeSeason}
+    activeSeason={effectiveHistorySeason}
     activeHistoricalSeason={activeHistoricalSeason}
+    scopes={historyScopes}
+    inclusionControl={<HistoryInclusionControl scopes={historyScopes} onChange={changeHistoryInclusion}/>}
     getManagerName={getManagerName}
   />
 )}

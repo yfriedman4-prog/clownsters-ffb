@@ -38,3 +38,11 @@ test('embedded H2H maps exactly match completed-only and active-inclusive histor
  assert.deepEqual(buildHeadToHeadMatrix(embeddedH2HSeasons(on)),allMatrix)
  assert.deepEqual(buildHeadToHeadMatrix(embeddedH2HSeasons(off)),completed)
 })
+test('season view is provisional, derived and future-free; legacy season views remain untouched',async()=>{
+ const {integratedSeason}=await import('../src/utils/historyIntegration.js')
+ const active=integratedSeason(on,2026)
+ assert.equal(active.matchups.length,60);assert.equal(active.podium,null);assert.equal(active.integration.regularSeasonComplete,false)
+ assert.equal(active.standings.reduce((n,t)=>n+t.games,0),120)
+ assert.deepEqual(active.standings.map(t=>[t.managerId,t.wins,t.losses,t.pointsFor,t.pointsAgainst]),playedSeasonRows(on,2026).map(t=>[t.managerId,t.wins,t.losses,t.pointsFor,t.pointsAgainst]))
+ assert.deepEqual(integratedSeason(off,2025),history[2025]);assert.equal(integratedSeason(off,2026),null)
+})
