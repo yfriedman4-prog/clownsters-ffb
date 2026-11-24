@@ -1,6 +1,6 @@
 # Historical eligibility foundation (Phase 2)
 
-Phase 3 now connects this foundation to League Overview, Season History, Manager Directory and Manager Profiles through metric-specific adapters. Record Book, standalone H2H/Rivalries, Scoring Analytics and Era Comparisons retain their prior behavior. The regression fixture was captured before production edits at main `89d38106e9d43d82f27a298bb04df07660b4cf44`. `node --test tests/historyRegression.test.mjs` recomputes the existing analytics and compares their outputs. `tests/helpers/historyBaseline.mjs` contains the explicit capture adapter; fixture changes require deliberate review, never automatic test-time regeneration. Large H2H matrices and game logs use SHA-256 digests in addition to per-pair statistics/streaks. Fixtures contain computed outputs, not a replacement season source.
+Phases 3–5 connect this foundation to every League History view through metric-specific adapters: Overview, Seasons, Directory/Profile, standalone and embedded H2H/Rivalries, Record Book, Scoring Analytics and Era Comparisons. The App owns one shared inclusion preference. The regression fixture was captured before production edits at main `89d38106e9d43d82f27a298bb04df07660b4cf44`. `node --test tests/historyRegression.test.mjs` recomputes the existing analytics and compares their outputs. `tests/helpers/historyBaseline.mjs` contains the explicit capture adapter; fixture changes require deliberate review, never automatic test-time regeneration. Large H2H matrices and game logs use SHA-256 digests in addition to per-pair statistics/streaks. Fixtures contain computed outputs, not a replacement season source.
 
 ## Known behavior intentionally frozen
 
@@ -28,7 +28,7 @@ Duplicate unordered season/week/participant identities (including reversed home/
 
 `eligibleForCompletedRegularStatistics(scopes, year)` uses independently certified regular-season completion. `eligibleForPostseasonAchievement(scopes, year, place)` requires verified result evidence; a championship additionally requires league finalization. The explicit legacy catalog accepts existing imported podium evidence. `getPlayoffQualification` returns `qualified`, `not_qualified` or `unknown`, and treats legacy inference as unknown, leaving existing legacy analytics untouched. `getParticipation` distinguishes all selected played seasons, completed league participation, and completed regular-season participation. `meetsMinimumSeasonThreshold` accepts the existing caller's minimum; it does not replace the fixed three-season Record Book rule or the Overview's adaptive rule.
 
-Season completion scopes are lifecycle inventories, independent of the active-game switch. Phase 3 must choose the metric's scope and explicit timeframe rather than globally substituting one collection.
+Season completion scopes are lifecycle inventories, independent of the active-game switch. Consumers choose the metric's scope and explicit timeframe rather than globally substituting one collection.
 
 ## Lifecycle compatibility and proposed future schema
 
@@ -98,7 +98,7 @@ One App-owned preference uses the independent history storage key and defaults o
 
 `aggregateHistory(..., { scopes })` and `getManagerProfile(..., { scopes })` use `historyIntegration.js`. Their existing no-options paths are intentionally unchanged so Phase 2 output fixtures remain exact. Legacy completed totals/inferred appearances remain the historical baseline; nonlegacy rows derive from completed regular-season games. Game-weighted career rates include active games. Completed participation and playoff-rate denominators exclude unknown active-season outcomes. Active-season rows have pending qualification and no final placement. Their PPG uses two decimals; historical formatting is retained.
 
-`integratedSeason` feeds provisional standings/all-play with completed games only; weekly awards additionally require the fully observed week scope. Final podiums and regular-season awards are separately gated. `embeddedH2HSeasons` provides only eligible completed regular-season matches, preserving the established meeting-streak semantics and exact completed-only/active-inclusive baseline results. Standalone RivalryDetail and the Managers H2H Matrix remain on their earlier behavior until the next phase.
+`integratedSeason` feeds provisional standings/all-play with completed games only; weekly awards additionally require the fully observed week scope. Final podiums and regular-season awards are separately gated. `embeddedH2HSeasons` provides only eligible completed regular-season matches, preserving the established meeting-streak semantics and exact completed-only/active-inclusive baseline results. At the Phase 3 checkpoint, standalone RivalryDetail and the Managers H2H Matrix retained their earlier behavior; Phase 4 connects them as described below.
 
 Historical season records and all legacy result inference, the 2012 Era Comparisons tie discrepancy, era weighting and 2025 comparator name mismatch are not corrected here. Phase 4 should integrate standalone H2H/Rivalries, then game records/weekly wins and scoring trends; full-season record eligibility must remain distinct. Schema/import/finalization changes require their own approval.
 
@@ -126,4 +126,15 @@ All record cards and expanded leaderboards share these policies. Ranking directi
 
 The unscoped record API retains its historical compatibility path, including the original weekly-high test's exclusion of an unverified in-progress fixture. Production Record Book always supplies unified scopes. New scoped tests exercise fully observed active weeks, shared awards, partial weeks and retroactive score changes; no original test or fixture assertion was weakened.
 
-Phase 4 QA and actual on/off record changes are documented in `history-phase4-audit.md`. Scoring Analytics and Era Comparisons remain on their previous completed-only behavior; Phase 5 should integrate those pages sequentially, retaining their regression fixtures and explicitly separating any proposed historical defect fixes.
+Phase 4 QA and actual on/off record changes are documented in `history-phase4-audit.md`. At the Phase 4 checkpoint, Scoring Analytics and Era Comparisons retained their previous completed-only behavior. Phase 5 connects them with the same fixture protections; see `history-phase5-audit.md` for the complete scoring/era eligibility and denominator matrix.
+
+
+## Phase 5 — Scoring Analytics and Era Comparisons
+
+Both final History pages consume the App-owned preference and unified scopes. Their optional scoped APIs reuse `embeddedH2HSeasons` for completed regular games; default unscoped calls preserve historical compatibility. Explicit scoring ranges survive inclusion changes, while All Time/Modern follow dynamic endpoints. Empty active-only ranges do not substitute unrelated years.
+
+Trend, distribution and heatmap rows identify partial regular seasons with `partialSeason`, actual matchup/team-game counts, completed-week counts and the canonical cutoff. Labels, starred year ticks and tooltips derive from these values. Valid completed zero scores remain observations; undefined relative ratios against a zero league baseline are not fabricated.
+
+`buildTopScoringSeasons` and Era Comparisons' highest/lowest team-season PPG require completed regular seasons intersected with the shared inclusion/range scope. Era averages retain equal-year weighting, and legacy win-credit rows retain the documented 2012 tie omission; nonlegacy win rates count actual completed ties as half a win. Championship counts and finalized-season context exclude unfinished seasons. No scoring normalization, historical inference changes or finalization workflow is introduced.
+
+Every History view now uses the shared preference. No hard-coded active-year/end-year label remains under `src/pages/history`; the explicit legacy year catalog, canonical files and protected Current Season configuration retain their intentional year references. Phase 6 should first audit and design finalization evidence (without assuming an import cutoff proves completion), then implement an explicitly approved lifecycle/import workflow. Historical tie correction, optional alternative era weighting, verified historical qualification and scoring-format metadata should be separately reviewed migrations, not silent changes.

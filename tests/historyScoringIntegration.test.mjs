@@ -74,3 +74,13 @@ test('verified regular-season completion admits scoring seasons before postseaso
  s.seasonStatus='complete';s.lifecycle={phase:'finalized',regularSeasonComplete:true,leagueSeasonComplete:true}
  assert.equal(buildTopScoringSeasons(data,2030,2030,{scopes:make(data,false)}).length,4)
 })
+
+test('an active season with zero completed games contributes no trend, distribution or heatmap observation',()=>{
+ const s=tiny();s.completedThroughWeek=0
+ const data={2030:s},scopes=make(data)
+ assert.equal(scopes.completedRegularSeasonMatchups.length,0)
+ assert.deepEqual(buildScoringTrends(data,2030,2030,{scopes}),[])
+ assert.deepEqual(buildScoringDistributions(data,2030,2030,'all',{scopes}),[])
+ assert.deepEqual(buildScoringHeatmap(data,2030,2030,{scopes}),[])
+ assert.deepEqual(buildTopScoringSeasons(data,2030,2030,{scopes}),[])
+})
