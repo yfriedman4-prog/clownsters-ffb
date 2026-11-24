@@ -1,4 +1,4 @@
-/** Standalone Phase 2 selectors. Production history consumers are not connected. */
+/** Unified validated selectors shared by League History consumers. */
 export const LEGACY_COMPLETED_SEASONS = Object.freeze([2006,2007,2008,2009,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025])
 const fail = message => { throw new Error(`History scope validation: ${message}`) }
 const integer = n => Number.isInteger(n) && n >= 1

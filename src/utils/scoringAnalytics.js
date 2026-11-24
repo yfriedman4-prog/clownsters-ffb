@@ -37,6 +37,7 @@ export function buildScoringTrends(historicalSeasons, startYear, endYear, {scope
       const all = [...totals.values()]
       const leaguePoints = all.reduce((sum, entry) => sum + entry.points, 0)
       const leagueGames = all.reduce((sum, entry) => sum + entry.games, 0)
+      if (scopes && !leagueGames) return null
       const leagueAverage = leagueGames ? leaguePoints / leagueGames : null
       return {
         season: season.season,
@@ -49,7 +50,7 @@ export function buildScoringTrends(historicalSeasons, startYear, endYear, {scope
           relative: leagueAverage ? (entry.points / entry.games / leagueAverage) * 100 : null,
         }])),
       }
-    })
+    }).filter(Boolean)
 }
 
 // One observation per team's completed regular-season matchup (not one per matchup).
