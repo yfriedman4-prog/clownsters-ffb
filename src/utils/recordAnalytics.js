@@ -1,3 +1,6 @@
+import { embeddedH2HSeasons, playedSeasonRows } from './historyIntegration.js'
+import { eligibleForPostseasonAchievement, getPlayoffQualification } from './historyScopes.js'
+
 function getTeamTies(season, team) {
   if (team.ties != null) {
     return team.ties
@@ -185,8 +188,10 @@ function rankWinningMargins(
 
 function buildCareerRows(
   seasonRows,
-  historicalSeasons
+  historicalSeasons,
+  scopes
 ) {
+  const integrated = seasonRows.some(row => row.completedSeason != null)
   const managers = new Map()
 
   seasonRows.forEach((row) => {
@@ -208,6 +213,10 @@ function buildCareerRows(
 
     const manager = managers.get(row.managerId)
 
+    if (integrated) {
+      manager.completedSeasons = (manager.completedSeasons ?? 0) + Number(row.completedSeason !== false)
+      manager.pointsAgainst = (manager.pointsAgainst ?? 0) + row.pointsAgainst
+    }
     manager.seasons += 1
     manager.wins += row.wins
     manager.losses += row.losses
@@ -217,7 +226,10 @@ function buildCareerRows(
   })
 
   Object.values(historicalSeasons).forEach((season) => {
-    const playoffManagers = new Set(
+    const verifiedOnly = scopes && !scopes.lifecycles[season.season].legacy
+    const playoffManagers = new Set(verifiedOnly
+      ? (season.seasonTeams ?? []).filter(t => scopes.lifecycles[season.season].regularSeasonComplete && getPlayoffQualification(scopes, season.season, t.managerId) === 'qualified').map(t => t.managerId)
+      :
       [...(season.standings ?? [])]
         .map((team) => {
           const ties = getTeamTies(season, team)
@@ -257,6 +269,7 @@ function buildCareerRows(
     ]
 
     podiumFields.forEach(([podiumField, careerField]) => {
+      if (verifiedOnly && (!scopes.lifecycles[season.season].leagueSeasonComplete || !eligibleForPostseasonAchievement(scopes, season.season, podiumField))) return
       const managerId =
         season.podium?.[podiumField]?.managerId
 
@@ -278,6 +291,7 @@ function buildCareerRows(
       ...manager,
 
       podiums,
+      ...(integrated ? {pointsAgainst: Number(manager.pointsAgainst.toFixed(2))} : {}),
 
       pointsFor: Number(
         manager.pointsFor.toFixed(2)
@@ -353,18 +367,23 @@ export function buildWeeklyHighScoreRows(historicalSeasons) {
   return { seasonCounts, careerCounts }
 }
 
-export function buildRecordBook(historicalSeasons) {
-  const seasonRows =
-    buildSeasonRecordRows(historicalSeasons)
-
-  const gameRows =
-    buildGameRecordRows(historicalSeasons)
-
-  const careerRows =
-    buildCareerRows(
-      seasonRows,
-      historicalSeasons
-    )
+export function buildRecordBook(historicalSeasons, {scopes, startSeason = -Infinity, endSeason = Infinity} = {}) {
+  // The caller's era is applied to each lifecycle scope independently.
+  const withinRange = season => season.season >= startSeason && season.season <= endSeason
+  const gameSeasons = scopes
+    ? Object.fromEntries(Object.entries(embeddedH2HSeasons(scopes)).filter(([,s]) => withinRange(s)))
+    : historicalSeasons
+  const regularSeasons = scopes
+    ? Object.fromEntries(Object.entries(gameSeasons).filter(([year]) => scopes.completedRegularSeasons[year]).map(([year,s]) => [year, scopes.lifecycles[year].legacy ? s : {...s, standings: playedSeasonRows(scopes, year)}]))
+    : historicalSeasons
+  const seasonRows = buildSeasonRecordRows(regularSeasons)
+  const careerSeasonRows = scopes
+    ? Object.entries(gameSeasons).flatMap(([year,s]) => scopes.lifecycles[year].legacy
+      ? buildSeasonRecordRows({[year]:s})
+      : buildSeasonRecordRows({[year]:{...s, standings:playedSeasonRows(scopes, year)}}).map(row => ({...row,completedSeason:scopes.lifecycles[year].leagueSeasonComplete})))
+    : seasonRows
+  const gameRows = buildGameRecordRows(gameSeasons)
+  const careerRows = buildCareerRows(careerSeasonRows, gameSeasons, scopes)
 
   const weeklyHighScores = buildWeeklyHighScoreRows(historicalSeasons)
   const weeklySeasonRows = seasonRows.map((row) => ({
@@ -378,7 +397,7 @@ export function buildRecordBook(historicalSeasons) {
 
   const careerRateEligible =
     careerRows.filter(
-      (manager) => manager.seasons >= 3
+      (manager) => (manager.completedSeasons ?? manager.seasons) >= 3
     )
 
   const winningGames =

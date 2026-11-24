@@ -1,21 +1,12 @@
 import { useMemo, useState } from 'react'
 import { buildRecordBook } from '../../utils/recordAnalytics'
 
-export const RECORD_ERAS = [
-  { id: 'all', label: 'All Time', start: 2006, end: 2025 },
-  { id: 'high-school', label: 'High School', start: 2006, end: 2009 },
-  { id: 'revival', label: 'Revival', start: 2012, end: 2017 },
-  { id: 'modern', label: 'Modern', start: 2018, end: 2025 },
-]
+import { resolveLeagueEras } from '../../config/leagueEras.js'
 
-export function filterRecordSeasons(historicalSeasons, eraId) {
-  if (eraId === 'all') return historicalSeasons
-  const era = RECORD_ERAS.find((item) => item.id === eraId)
+function filterRecordSeasons(historicalSeasons, eraId) {
+  const era = resolveLeagueEras(historicalSeasons).find(item => item.id === eraId)
   if (!era) return historicalSeasons
-  return Object.fromEntries(Object.entries(historicalSeasons).filter(([key, season]) => {
-    const year = Number(season?.season ?? key)
-    return year >= era.start && year <= era.end
-  }))
+  return Object.fromEntries(Object.entries(historicalSeasons).filter(([,s]) => era.years.includes(s.season)))
 }
 
 const RECORD_SECTIONS = [
@@ -292,10 +283,17 @@ function RecordSection({ section, records, getManagerName, periodLabel }) {
 function RecordBook({
   historicalSeasons,
   getManagerName,
+  scopes,
+  inclusionControl,
 }) {
   const [selectedEra, setSelectedEra] = useState('all')
-  const selectedPeriod = RECORD_ERAS.find((era) => era.id === selectedEra)
-  const records = useMemo(() => buildRecordBook(filterRecordSeasons(historicalSeasons, selectedEra)), [historicalSeasons, selectedEra])
+  const eras = resolveLeagueEras(scopes?.gameEligibleSeasons ?? historicalSeasons)
+  const selectedPeriod = eras.find(era => era.id === selectedEra)
+  const records = useMemo(() => {
+    if (!scopes) return buildRecordBook(filterRecordSeasons(historicalSeasons, selectedEra))
+    const period = resolveLeagueEras(scopes.gameEligibleSeasons).find(era => era.id === selectedEra)
+    return buildRecordBook(historicalSeasons, {scopes, startSeason: period.start ?? Infinity, endSeason: period.end ?? -Infinity})
+  }, [historicalSeasons, selectedEra, scopes])
 
   return (
     <section className="panel history-record-book">
@@ -308,13 +306,15 @@ function RecordBook({
         </p>
       </div>
 
+      {inclusionControl}
+      <p className="history-scope-note">Game and career totals use played regular-season games. Season records require a completed regular season; postseason achievements require verification.</p>
       <div className="record-book-era-filter" aria-label="Record Book period">
         <span className="record-book-era-filter-label">PERIOD</span>
         <div className="record-book-era-options">
-          {RECORD_ERAS.map((era) => (
+          {eras.map((era) => (
             <button key={era.id} type="button" className={selectedEra === era.id ? 'active' : ''}
               aria-pressed={selectedEra === era.id} onClick={() => setSelectedEra(era.id)}>
-              {era.label}{era.id !== 'all' && <small>{era.start}–{era.end}</small>}
+              {era.label}{era.id !== 'all' && era.start != null && <small>{era.start}–{era.end}</small>}
             </button>
           ))}
         </div>
