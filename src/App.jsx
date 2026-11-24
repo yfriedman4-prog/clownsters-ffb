@@ -959,7 +959,9 @@ page !== 'history' &&
       />
     ) : (
       <HeadToHeadMatrix
-        historicalSeasons={historicalSeasons}
+        scopes={historyScopes}
+        inclusionControl={<HistoryInclusionControl scopes={historyScopes} onChange={changeHistoryInclusion}/>}
+        historicalSeasons={embeddedH2HSeasons(historyScopes)}
         getManagerName={getManagerName}
         onSelectManager={(managerId) => {
           setSelectedManagerId(managerId)
@@ -972,6 +974,8 @@ page !== 'history' &&
 )}
 {mode === 'history' && page === 'records' && (
   <RecordBook
+    scopes={historyScopes}
+    inclusionControl={<HistoryInclusionControl scopes={historyScopes} onChange={changeHistoryInclusion}/>}
     historicalSeasons={completedHistoricalSeasons}
     getManagerName={getManagerName}
   />
@@ -996,7 +1000,7 @@ page !== 'history' &&
     />
   )}
 {mode === 'history' && page === 'rivalry-detail' && selectedManagerId && rivalryOpponentId && (
-  <RivalryDetail managerId={selectedManagerId} opponentId={rivalryOpponentId} historicalSeasons={historicalSeasons} getManagerName={getManagerName} onBack={() => setPage('manager-profile')} />
+  <RivalryDetail managerId={selectedManagerId} opponentId={rivalryOpponentId} inclusionControl={<HistoryInclusionControl scopes={historyScopes} onChange={changeHistoryInclusion}/>} historicalSeasons={embeddedH2HSeasons(historyScopes)} getManagerName={getManagerName} onBack={() => setPage('manager-profile')} />
 )}
 {page === 'standings' && (
   <section className="panel">

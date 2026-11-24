@@ -29,7 +29,7 @@ export default function HeadToHeadCards({ managerId, historicalSeasons, getManag
         <div><div className="eyebrow">RIVALRIES</div><h2>Head-to-Head Records</h2></div>
         <span className="h2h-cards-sort">Sorted by win percentage</span>
       </div>
-      <p className="h2h-cards-note">Regular-season meetings{scopeLabel?` · ${scopeLabel}.`:', including completed 2026 weeks.'} Ties count as half a win.</p>
+      <p className="h2h-cards-note">Regular-season meetings{scopeLabel?` · ${scopeLabel}.`:'.'} Ties count as half a win.</p>
       {opponents.length ? <div className="h2h-opponent-grid">
         {opponents.map(r => <article className="h2h-opponent-card" key={r.opponentId}>
           <button type="button" className="h2h-opponent-open" onClick={() => onSelectRivalry?.(r.opponentId)} aria-label={`View rivalry with ${getManagerName(r.opponentId)}`}>View rivalry →</button>
