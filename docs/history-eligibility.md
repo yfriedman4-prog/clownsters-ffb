@@ -1,6 +1,6 @@
 # Historical eligibility foundation (Phase 2)
 
-This foundation is not connected to production pages. The regression fixture was captured before production edits at main `89d38106e9d43d82f27a298bb04df07660b4cf44`. `node --test tests/historyRegression.test.mjs` recomputes the existing analytics and compares their outputs. `tests/helpers/historyBaseline.mjs` contains the explicit capture adapter; fixture changes require deliberate review, never automatic test-time regeneration. Large H2H matrices and game logs use SHA-256 digests in addition to per-pair statistics/streaks. Fixtures contain computed outputs, not a replacement season source.
+Phase 3 now connects this foundation to League Overview, Season History, Manager Directory and Manager Profiles through metric-specific adapters. Record Book, standalone H2H/Rivalries, Scoring Analytics and Era Comparisons retain their prior behavior. The regression fixture was captured before production edits at main `89d38106e9d43d82f27a298bb04df07660b4cf44`. `node --test tests/historyRegression.test.mjs` recomputes the existing analytics and compares their outputs. `tests/helpers/historyBaseline.mjs` contains the explicit capture adapter; fixture changes require deliberate review, never automatic test-time regeneration. Large H2H matrices and game logs use SHA-256 digests in addition to per-pair statistics/streaks. Fixtures contain computed outputs, not a replacement season source.
 
 ## Known behavior intentionally frozen
 
@@ -90,3 +90,14 @@ The default weekly schedule expects each rostered manager once per regular week.
 5. Extend importer/finalization behavior in a separately approved task. Required confirmations include bracket provenance, verified qualification/result evidence, and any future doubleheader/preseason formats. The preference and lifecycle contract documented here is a foundation, not a claim that existing imports emit these fields.
 
 `gameEligibleSeasons` retains canonical full schedules for inventory/timeframe resolution. It is **not** a safe replacement prop for old analytics that scan every matchup. Phase 3 must consume the completed-matchup and metric-specific scopes, not pass raw active seasons into those utilities.
+
+
+## Phase 3 integration
+
+One App-owned preference uses the independent history storage key and defaults on. Overview exposes the compact switch directly below its existing slider; Seasons, Directory and Profile expose the same shared preference once per page. Explicit custom year ranges survive inclusion changes. Presets resolve their bounds from the current scope. An excluded active-only range shows an empty state instead of silently changing years. Season History alone falls back to the latest eligible completed year when its selected active season is excluded.
+
+`aggregateHistory(..., { scopes })` and `getManagerProfile(..., { scopes })` use `historyIntegration.js`. Their existing no-options paths are intentionally unchanged so Phase 2 output fixtures remain exact. Legacy completed totals/inferred appearances remain the historical baseline; nonlegacy rows derive from completed regular-season games. Game-weighted career rates include active games. Completed participation and playoff-rate denominators exclude unknown active-season outcomes. Active-season rows have pending qualification and no final placement. Their PPG uses two decimals; historical formatting is retained.
+
+`integratedSeason` feeds provisional standings/all-play with completed games only; weekly awards additionally require the fully observed week scope. Final podiums and regular-season awards are separately gated. `embeddedH2HSeasons` provides only eligible completed regular-season matches, preserving the established meeting-streak semantics and exact completed-only/active-inclusive baseline results. Standalone RivalryDetail and the Managers H2H Matrix remain on their earlier behavior until the next phase.
+
+Historical season records and all legacy result inference, the 2012 Era Comparisons tie discrepancy, era weighting and 2025 comparator name mismatch are not corrected here. Phase 4 should integrate standalone H2H/Rivalries, then game records/weekly wins and scoring trends; full-season record eligibility must remain distinct. Schema/import/finalization changes require their own approval.

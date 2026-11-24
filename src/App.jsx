@@ -1,5 +1,5 @@
 import { buildHistoryScopes } from './utils/historyScopes.js'
-import { integratedSeason } from './utils/historyIntegration.js'
+import { integratedSeason,embeddedH2HSeasons } from './utils/historyIntegration.js'
 import HistoryInclusionControl from './components/history/HistoryInclusionControl.jsx'
 import { useHistoryPreferences } from './hooks/useHistoryPreferences.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -947,7 +947,9 @@ page !== 'history' &&
     </div>
     {managersView === 'profiles' ? (
       <ManagerDirectory
-        historicalSeasons={completedHistoricalSeasons}
+        scopes={historyScopes}
+        inclusionControl={<HistoryInclusionControl scopes={historyScopes} onChange={changeHistoryInclusion}/>}
+        historicalSeasons={historyScopes.gameEligibleSeasons}
         getManagerName={getManagerName}
         onSelectManager={(managerId) => {
           setSelectedManagerId(managerId)
@@ -979,8 +981,10 @@ page !== 'history' &&
   selectedManagerId && (
     <ManagerProfile
       managerId={selectedManagerId}
-      historicalSeasons={completedHistoricalSeasons}
-      h2hSeasons={historicalSeasons}
+      historicalSeasons={historyScopes.gameEligibleSeasons}
+      scopes={historyScopes}
+      inclusionControl={<HistoryInclusionControl scopes={historyScopes} onChange={changeHistoryInclusion}/>}
+      h2hSeasons={embeddedH2HSeasons(historyScopes)}
       getManagerName={getManagerName}
       onBack={() => setPage(managerProfileOrigin)}
       onSelectRivalry={(opponentId) => { setRivalryOpponentId(opponentId); setPage('rivalry-detail') }}

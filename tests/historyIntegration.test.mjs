@@ -46,3 +46,38 @@ test('season view is provisional, derived and future-free; legacy season views r
  assert.deepEqual(active.standings.map(t=>[t.managerId,t.wins,t.losses,t.pointsFor,t.pointsAgainst]),playedSeasonRows(on,2026).map(t=>[t.managerId,t.wins,t.losses,t.pointsFor,t.pointsAgainst]))
  assert.deepEqual(integratedSeason(off,2025),history[2025]);assert.equal(integratedSeason(off,2026),null)
 })
+test('manager profiles preserve toggle-off baselines and protect completed achievements when inclusion is enabled',async()=>{
+ const {getManagerProfile}=await import('../src/utils/managerAnalytics.js')
+ for(const id of managerIds){
+  const old=getManagerProfile(off.completedLeagueSeasons,id)
+  assert.deepEqual(getManagerProfile(history,id,{scopes:off}),old)
+  const p=getManagerProfile(history,id,{scopes:on})
+  if(old){for(const key of ['championships','runnerUps','thirdPlaces','podiums','playoffAppearances','playoffPercentage'])assert.equal(p.career[key],old.career[key]);for(const s of old.seasons)assert.deepEqual(p.seasons.find(t=>t.season===s.season),s)}
+  if(p){assert.equal(p.career.pointsPerGame,+(p.career.pointsFor/p.career.games).toFixed(1));assert.equal(p.career.winPercentage,+((p.career.wins+p.career.ties*.5)/p.career.games*100).toFixed(1))}
+ }
+ const p=getManagerProfile(history,'yaakov',{scopes:on}),row=p.seasons[0]
+ assert.equal(row.season,2026);assert.equal(row.pointsPerGame,144.43);assert.equal(row.pointsAgainst,1223.68);assert.equal(row.madePlayoffs,null)
+ assert.equal(p.career.completedSeasons,p.career.seasons-1)
+})
+test('new active-only canonical manager and future season need no year-specific history changes',async()=>{
+ const {getManagerProfile}=await import('../src/utils/managerAnalytics.js')
+ const future=structuredClone(history[2026]);future.season=2030
+ for(const t of [...future.seasonTeams,...future.standings])if(t.managerId==='yaakov')t.managerId='rookie'
+ for(const g of future.matchups)for(const side of [g.home,g.away])if(side.managerId==='yaakov')side.managerId='rookie'
+ const fixture={...off.completedLeagueSeasons,2030:future},ids=[...managerIds,'rookie']
+ const current=buildHistoryScopes(fixture,{managerIds:ids}),excluded=buildHistoryScopes(fixture,{managerIds:ids,includeCurrentSeason:false})
+ const p=getManagerProfile(fixture,'rookie',{scopes:current})
+ assert.equal(p.career.seasons,1);assert.equal(p.career.completedSeasons,0);assert.equal(p.career.games,10);assert.equal(p.career.championships,0);assert.equal(p.career.playoffAppearances,0);assert.equal(p.career.playoffEligibleSeasons,0)
+ assert.equal(p.seasons[0].season,2030);assert.equal(p.seasons[0].madePlayoffs,null)
+ assert.equal(getManagerProfile(fixture,'rookie',{scopes:excluded}),null)
+ assert.equal(resolveHistoryTimeframe(current).end,2030)
+ assert.equal(aggregateHistory(fixture,2006,2030,{scopes:current}).managers.find(m=>m.managerId==='rookie').rateEligibleSeasons,0)
+})
+test('weekly awards can consume only fully observed weeks while partial played games remain eligible',async()=>{
+ const {integratedSeason}=await import('../src/utils/historyIntegration.js')
+ const corrected=structuredClone(history);corrected[2026].matchups=corrected[2026].matchups.filter((g,i)=>!(g.week===10&&i===54))
+ const s=buildHistoryScopes(corrected,{managerIds})
+ assert.equal(integratedSeason(s,2026).matchups.length,59)
+ assert.equal(s.fullyObservedRegularSeasonWeeks.filter(w=>w.season===2026).length,9)
+ assert.ok(!s.fullyObservedRegularSeasonWeeks.some(w=>w.season===2026&&w.week===10))
+})
