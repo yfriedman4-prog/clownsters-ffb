@@ -56,3 +56,21 @@ test('future synthetic season keeps completed zero ties, withholds incomplete we
  assert.equal(corrected.leagueAverage,10);assert.equal(corrected.managers.max.ppg,20);assert.equal(row.managers.max.ppg,0)
 })
 
+test('completed-season scoring leaders remain exact while active trends grow; a final-week cutoff alone is insufficient',()=>{
+ const old=buildTopScoringSeasons(history,2006,2026,{scopes:off}),current=buildTopScoringSeasons(history,2006,2026,{scopes:on})
+ assert.deepEqual(current,old)
+ for(const field of ['ppg','points','relative'])assert.deepEqual([...current].sort((a,b)=>b[field]-a[field]),[...old].sort((a,b)=>b[field]-a[field]))
+ const s=tiny();s.completedThroughWeek=2
+ const data={2030:s}
+ assert.equal(buildScoringTrends(data,2030,2030,{scopes:make(data)})[0].teamGames,8)
+ assert.deepEqual(buildTopScoringSeasons(data,2030,2030,{scopes:make(data)}),[])
+})
+test('verified regular-season completion admits scoring seasons before postseason finalization, with no projection',()=>{
+ const s=tiny();s.completedThroughWeek=2;s.lifecycle={phase:'postseason_pending',regularSeasonComplete:true,leagueSeasonComplete:false}
+ const data={2030:s},scopes=make(data),rows=buildTopScoringSeasons(data,2030,2030,{scopes})
+ assert.equal(rows.length,4);assert.ok(rows.every(r=>r.games===2));assert.equal(rows.find(r=>r.managerId==='max').points,999)
+ assert.equal(buildScoringTrends(data,2030,2030,{scopes})[0].partialSeason,false)
+ assert.deepEqual(buildTopScoringSeasons(data,2030,2030,{scopes:make(data,false)}),[])
+ s.seasonStatus='complete';s.lifecycle={phase:'finalized',regularSeasonComplete:true,leagueSeasonComplete:true}
+ assert.equal(buildTopScoringSeasons(data,2030,2030,{scopes:make(data,false)}).length,4)
+})
