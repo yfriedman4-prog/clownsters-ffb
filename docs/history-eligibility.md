@@ -101,3 +101,29 @@ One App-owned preference uses the independent history storage key and defaults o
 `integratedSeason` feeds provisional standings/all-play with completed games only; weekly awards additionally require the fully observed week scope. Final podiums and regular-season awards are separately gated. `embeddedH2HSeasons` provides only eligible completed regular-season matches, preserving the established meeting-streak semantics and exact completed-only/active-inclusive baseline results. Standalone RivalryDetail and the Managers H2H Matrix remain on their earlier behavior until the next phase.
 
 Historical season records and all legacy result inference, the 2012 Era Comparisons tie discrepancy, era weighting and 2025 comparator name mismatch are not corrected here. Phase 4 should integrate standalone H2H/Rivalries, then game records/weekly wins and scoring trends; full-season record eligibility must remain distinct. Schema/import/finalization changes require their own approval.
+
+## Phase 4 — H2H, Rivalries and Record Book
+
+Standalone H2H, embedded profile H2H and rivalry detail now consume the same `embeddedH2HSeasons(historyScopes)` projection. This adapter reuses the unified completed-regular-matchup selector; it does not infer completion from nonzero scores. The matrix's default endpoints follow eligible years. Once explicitly selected, endpoints survive inclusion changes, including an empty active-only range. Meeting streaks remain chronological across seasons and ties break them. Canonical manager IDs, opponent sorting and historical era boundaries are unchanged.
+
+Record Book calls `buildRecordBook(history, {scopes, startSeason, endSeason})`. Each lifecycle scope is independently intersected with its selected era and shared inclusion preference. `completedRegularSeasons` remains an inventory; it cannot bypass the preference for a still-active postseason-pending season. Dynamic All Time and Modern bounds come from `resolveLeagueEras`.
+
+| Existing record category | Eligibility and compatibility |
+| --- | --- |
+| Highest game score; lowest game score | Completed regular-season games; includes a legitimate completed 0–0 tie. Two manager observations per physical matchup. |
+| Largest victory; closest victory | Same completed-game scope, with strictly positive margin. Ties are not victories. |
+| Career wins; career PF | Historical imported season totals retain compatibility. Nonlegacy season contributions derive from completed regular games, including W/L/T, games and PA. |
+| Career win percentage; career PPG | Same career game totals, weighted by games. Existing minimum of three **completed league-season participations** remains; active participation cannot satisfy it. |
+| Career weekly high scores | Fully observed completed regular-season weeks within the selected range. One credit for each tied weekly high scorer; not fractional credit. |
+| Season wins; win percentage; PF; PPG | Completed regular seasons, independently of postseason finalization. No pace/projection data. |
+| Season lowest PF; highest PA; lowest PA (record cards in the analytics output) | Completed regular seasons; same historical imported-total compatibility. |
+| Season weekly high scores | Fully observed weekly awards, restricted to completed regular seasons for full-season comparison. |
+| Career championships; podiums | Finalized league seasons, verified nonlegacy podium results. No active podium credit, including postseason-pending fixtures with an unfinalized podium object. |
+| Career playoff appearances | Historical inferred top-six results remain unchanged. Nonlegacy results require verified qualification and completed regular-season eligibility; current rank never implies qualification. |
+| Career streaks | No standalone career streak record category exists in Record Book. Existing rivalry longest/current meeting streaks are preserved, including cross-season continuation and tie resets. |
+
+All record cards and expanded leaderboards share these policies. Ranking direction, tied-cutoff inclusion, season/week/identity presentation order and competition ranks are unchanged. Season rows remain excluded while regular-season completion is unverified, even at a final-week cutoff. Unclassified postseason/consolation results are excluded from regular records.
+
+The unscoped record API retains its historical compatibility path, including the original weekly-high test's exclusion of an unverified in-progress fixture. Production Record Book always supplies unified scopes. New scoped tests exercise fully observed active weeks, shared awards, partial weeks and retroactive score changes; no original test or fixture assertion was weakened.
+
+Phase 4 QA and actual on/off record changes are documented in `history-phase4-audit.md`. Scoring Analytics and Era Comparisons remain on their previous completed-only behavior; Phase 5 should integrate those pages sequentially, retaining their regression fixtures and explicitly separating any proposed historical defect fixes.

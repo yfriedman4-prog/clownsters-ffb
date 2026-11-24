@@ -307,7 +307,7 @@ function RecordBook({
       </div>
 
       {inclusionControl}
-      <p className="history-scope-note">Game and career totals use played regular-season games. Season records require a completed regular season; postseason achievements require verification.</p>
+      <p className="history-scope-note">Game and career totals use completed regular-season games; weekly highs require a fully observed week. Season records require regular-season completion. Career rates require three completed league seasons. Postseason achievements require finalization and verification.</p>
       <div className="record-book-era-filter" aria-label="Record Book period">
         <span className="record-book-era-filter-label">PERIOD</span>
         <div className="record-book-era-options">

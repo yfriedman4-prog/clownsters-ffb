@@ -81,3 +81,31 @@ test('fully observed future active weeks share tied awards; incomplete and futur
  s.matchups.splice(1,1)
  assert.equal(buildWeeklyHighScoreRows(data,{scopes:scope(true,data)}).careerCounts.size,0)
 })
+
+test('regular-season-complete/postseason-pending enables season records but cannot award podiums or infer playoffs',()=>{
+ const ids=['max','yaakov','jeremy','yaron']
+ const s={season:2030,seasonStatus:'in_progress',completedThroughWeek:2,regularSeasonStartWeek:1,regularSeasonEndWeek:2,regularSeasonWeeks:2,seasonTeams:ids.map(managerId=>({managerId})),standings:[],podium:{champion:{managerId:'max'},runnerUp:{managerId:'yaakov'},thirdPlace:{managerId:'jeremy'}},postseasonResults:{verified:true},lifecycle:{phase:'postseason_pending',regularSeasonComplete:true,leagueSeasonComplete:false},matchups:[]}
+ for(const week of [1,2])for(const [a,b]of [[0,1],[2,3]])s.matchups.push({week,home:{managerId:ids[a],score:100},away:{managerId:ids[b],score:90}})
+ const data={2030:s},result=book(scope(true,data))
+ assert.equal(result.metadata.seasonRows,4);assert.equal(result.season.pointsFor[0].pointsFor,200)
+ assert.ok(result.career.championships.every(r=>r.championships===0));assert.ok(result.career.podiums.every(r=>r.podiums===0));assert.ok(result.career.playoffAppearances.every(r=>r.playoffAppearances===0))
+ assert.ok(result.career.wins.every(r=>r.completedSeasons===0))
+ assert.equal(book(scope(false,data)).metadata.seasonRows,0)
+ s.playoffQualification={max:{status:'qualified',verified:true}}
+ assert.equal(book(scope(true,data)).career.playoffAppearances[0].playoffAppearances,1)
+ s.lifecycle={phase:'finalized',regularSeasonComplete:true,leagueSeasonComplete:true};s.seasonStatus='complete'
+ const final=book(scope(false,data));assert.equal(final.metadata.seasonRows,4);assert.equal(final.career.championships[0].championships,1);assert.equal(final.career.podiums[0].podiums,1)
+ s.postseasonResults.verified=false
+ assert.ok(book(scope(true,data)).career.podiums.every(r=>r.podiums===0))
+})
+
+test('record era ranges preserve historical windows and never leak active observations',()=>{
+ for(const [startSeason,endSeason]of [[2006,2009],[2012,2017],[2018,2025],[2026,2026]]){
+  const selected=Object.fromEntries(Object.entries(history).filter(([y])=>+y>=startSeason&&+y<=endSeason&&+y!==2026))
+  assert.deepEqual(buildRecordBook(history,{scopes:off,startSeason,endSeason}),buildRecordBook(selected))
+ }
+ const active=buildRecordBook(history,{scopes:on,startSeason:2026,endSeason:2026})
+ assert.equal(active.metadata.gameRows,120);assert.equal(active.metadata.seasonRows,0)
+ assert.equal(active.leaderboards.career.pointsPerGame.length,0)
+ assert.ok(active.career.wins.every(r=>r.games===10))
+})
