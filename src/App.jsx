@@ -934,7 +934,7 @@ page !== 'history' &&
 />
 )}
 {mode === 'history' && page === 'era-comparisons' && (
-  <EraComparisons historicalSeasons={completedHistoricalSeasons} getManagerName={getManagerName} />
+  <EraComparisons historicalSeasons={historicalSeasons} scopes={historyScopes} inclusionControl={<HistoryInclusionControl scopes={historyScopes} onChange={changeHistoryInclusion}/>} getManagerName={getManagerName} />
 )}
 {mode === 'history' && page === 'scoring-analytics' && (
   <ScoringAnalytics historicalSeasons={historicalSeasons} scopes={historyScopes} inclusionControl={<HistoryInclusionControl scopes={historyScopes} onChange={changeHistoryInclusion}/>} getManagerName={getManagerName} />
