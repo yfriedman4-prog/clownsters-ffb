@@ -6,9 +6,9 @@ function SeasonHistory({
   inclusionControl,
 }) {
   if(!activeHistoricalSeason)return <section><h1>League History</h1>{inclusionControl}<p>No eligible seasons. Include Current Season to view available games.</p></section>
-  const provisional=Boolean(activeHistoricalSeason.integration && !activeHistoricalSeason.integration.leagueSeasonComplete)
+  const provisional=Boolean(activeHistoricalSeason.integration && (!activeHistoricalSeason.integration.regularSeasonComplete || activeHistoricalSeason.integration.standingsVerified===false))
   const regularComplete=activeHistoricalSeason.integration?.regularSeasonComplete??true
-  const showPodium=Boolean(activeHistoricalSeason.podium?.champion && activeHistoricalSeason.podium?.runnerUp && activeHistoricalSeason.podium?.thirdPlace)
+  const showPodium=Boolean(activeHistoricalSeason.podium?.champion && activeHistoricalSeason.podium?.runnerUp)
   const observedWeeks=scopes?new Set(scopes.fullyObservedRegularSeasonWeeks.filter(w=>w.season===Number(activeSeason)).map(w=>w.week)):null
   const historicalRegularSeasonMatchups =
     activeHistoricalSeason.matchups.filter(
@@ -123,6 +123,7 @@ function SeasonHistory({
   const historicalWeeklyAwardLeaders = Object.values(
     historicalWeeklyAwards
   ).sort((a, b) => {
+    if (a.rank != null && b.rank != null && activeHistoricalSeason.integration?.standingsVerified) return a.rank-b.rank
     if (b.wins !== a.wins) {
       return b.wins - a.wins
     }
@@ -153,6 +154,8 @@ function SeasonHistory({
         (a, b) =>
           b.pointDifferential - a.pointDifferential
       )[0]
+
+  if(!activeHistoricalSeason.standings.length)return <section><h1>{activeSeason} League History</h1>{inclusionControl}<p>No completed regular-season games.</p></section>
 
   return (
     <section>
@@ -202,7 +205,7 @@ function SeasonHistory({
           </div>
         </div>
 
-        <div className="podium-card podium-third">
+        {activeHistoricalSeason.podium.thirdPlace && <div className="podium-card podium-third">
           <div className="podium-place">3RD PLACE</div>
           <div className="podium-medal">🥉</div>
           <h2>{activeHistoricalSeason.podium.thirdPlace.teamName}</h2>
@@ -211,7 +214,7 @@ function SeasonHistory({
               activeHistoricalSeason.podium.thirdPlace.managerId
             )}
           </div>
-        </div>
+        </div>}
       </div>
 
       </>}
@@ -359,6 +362,7 @@ function SeasonHistory({
 
           {[...activeHistoricalSeason.standings]
   .sort((a, b) => {
+    if (a.rank != null && b.rank != null && activeHistoricalSeason.integration?.standingsVerified) return a.rank-b.rank
     if (b.wins !== a.wins) {
       return b.wins - a.wins
     }
@@ -381,7 +385,7 @@ function SeasonHistory({
                 </div>
 
                 <div>
-                  {team.wins}-{team.losses}{provisional?`-${team.ties}`:''}
+                  {team.wins}-{team.losses}{provisional||team.ties>0?`-${team.ties}`:''}
                 </div>
 
                 <div>

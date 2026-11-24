@@ -9,7 +9,7 @@ export function playedSeasonRows(scopes,year) {
     const r=rows.get(a.managerId);r.games++;r.wins+=Number(a.score>b.score);r.losses+=Number(a.score<b.score);r.ties+=Number(a.score===b.score);r.pointsFor+=a.score;r.pointsAgainst+=b.score
   }
   const life=scopes.lifecycles[year]
-  return [...rows.values()].map(r=>({...r,season:Number(year),pointsFor:rounded(r.pointsFor),pointsAgainst:rounded(r.pointsAgainst),pointsPerGame:rounded(r.pointsFor/r.games),winPercentage:rounded((r.wins+r.ties*.5)/r.games*100,1),inProgress:!life.leagueSeasonComplete,completedThroughWeek:season.completedThroughWeek,completedSeason:life.leagueSeasonComplete,qualification:getPlayoffQualification(scopes,year,r.managerId),madePlayoffs:life.leagueSeasonComplete&&getPlayoffQualification(scopes,year,r.managerId)!=='unknown'?getPlayoffQualification(scopes,year,r.managerId)==='qualified':null,finish:life.leagueSeasonComplete?['champion','runnerUp','thirdPlace'].findIndex(k=>eligibleForPostseasonAchievement(scopes,year,k)&&season.podium[k].managerId===r.managerId)+1||null:null}))
+  return [...rows.values()].map(r=>({...r,season:Number(year),pointsFor:rounded(r.pointsFor),pointsAgainst:rounded(r.pointsAgainst),pointsPerGame:rounded(r.pointsFor/r.games),winPercentage:rounded((r.wins+r.ties*.5)/r.games*100,1),...(season.schemaVersion===2&&season.regularStandingsVerification.verified?{rank:season.standings.find(t=>t.managerId===r.managerId).rank}:{}),inProgress:!life.leagueSeasonComplete,completedThroughWeek:season.completedThroughWeek,completedSeason:life.leagueSeasonComplete,regularSeasonComplete:life.regularSeasonComplete,qualification:getPlayoffQualification(scopes,year,r.managerId),madePlayoffs:life.regularSeasonComplete&&getPlayoffQualification(scopes,year,r.managerId)!=='unknown'?getPlayoffQualification(scopes,year,r.managerId)==='qualified':null,finish:life.leagueSeasonComplete?['champion','runnerUp','thirdPlace'].findIndex(k=>eligibleForPostseasonAchievement(scopes,year,k)&&season.podium[k].managerId===r.managerId)+1||null:null}))
 }
 const canonicalGame=match=>{const game={...match};for(const key of ['season','identity','completion','classification'])delete game[key];return game}
 export function integratedSeason(scopes,year) {
@@ -17,7 +17,7 @@ export function integratedSeason(scopes,year) {
   if(!s)return null
   if(scopes.lifecycles[year].legacy)return s
   const life=scopes.lifecycles[year]
-  return {...s,matchups:scopes.completedRegularSeasonMatchups.filter(g=>g.season===Number(year)).map(canonicalGame),standings:playedSeasonRows(scopes,year),podium:life.leagueSeasonComplete&&s.postseasonResults?.verified===true?s.podium:null,integration:{...life,throughWeek:s.completedThroughWeek}}
+  return {...s,matchups:scopes.completedRegularSeasonMatchups.filter(g=>g.season===Number(year)).map(canonicalGame),standings:playedSeasonRows(scopes,year),podium:life.leagueSeasonComplete&&s.postseasonResults?.verified===true?s.podium:null,integration:{...life,throughWeek:s.completedThroughWeek,standingsVerified:s.schemaVersion!==2||s.regularStandingsVerification.verified}}
 }
 export function embeddedH2HSeasons(scopes) {
   return Object.fromEntries(Object.entries(scopes.gameEligibleSeasons).map(([y,s])=>[y,{...s,matchups:scopes.completedRegularSeasonMatchups.filter(g=>g.season===Number(y)).map(canonicalGame)}]))
@@ -33,7 +33,7 @@ export function scopedAggregate(scopes,from,to,legacyAggregate) {
     if(!managers.has(r.managerId))managers.set(r.managerId,{managerId:r.managerId,seasons:0,wins:0,losses:0,ties:0,pointsFor:0,pointsAgainst:0,championships:0,runnerUps:0,thirdPlaces:0,playoffAppearances:0,completedSeasons:0,rateEligibleSeasons:0,playoffEligibleSeasons:0})
     const m=managers.get(r.managerId);m.seasons++;m.completedSeasons+=Number(r.completedSeason);m.rateEligibleSeasons+=Number(r.completedSeason)
     for(const k of ['wins','losses','ties','pointsFor','pointsAgainst'])m[k]+=r[k]
-    if(r.completedSeason && r.qualification!=='unknown'){m.playoffEligibleSeasons++;m.playoffAppearances+=Number(r.qualification==='qualified')}
+    if(r.regularSeasonComplete && r.qualification!=='unknown'){m.playoffEligibleSeasons++;m.playoffAppearances+=Number(r.qualification==='qualified')}
     if(r.finish)m[['championships','runnerUps','thirdPlaces'][r.finish-1]]++
   }
   const rows=[...managers.values()].map(m=>{const games=m.wins+m.losses+m.ties;return {...m,games,podiums:m.championships+m.runnerUps+m.thirdPlaces,pointsFor:rounded(m.pointsFor),pointsAgainst:rounded(m.pointsAgainst),pointsPerGame:games?rounded(m.pointsFor/games,1):0,winPercentage:games?rounded((m.wins+.5*m.ties)/games*100,1):0,playoffPercentage:m.playoffEligibleSeasons?rounded(m.playoffAppearances/m.playoffEligibleSeasons*100,1):0}})

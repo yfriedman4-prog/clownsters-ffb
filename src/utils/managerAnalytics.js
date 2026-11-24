@@ -162,7 +162,7 @@ function summarizeSeasons(seasons, integrated=false) {
 
   if(integrated){
     summary.completedSeasons=seasons.filter(s=>s.completedSeason!==false).length
-    summary.playoffEligibleSeasons=seasons.filter(s=>s.completedSeason!==false && s.madePlayoffs!==null).length
+    summary.playoffEligibleSeasons=seasons.filter(s=>(s.regularSeasonComplete??s.completedSeason)!==false && s.madePlayoffs!==null).length
     summary.playoffPercentage=summary.playoffEligibleSeasons?Number((summary.playoffAppearances/summary.playoffEligibleSeasons*100).toFixed(1)):0
   }
   return summary

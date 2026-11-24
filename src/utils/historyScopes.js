@@ -139,7 +139,7 @@ export function eligibleForCompletedRegularStatistics(scopes,year) {
 export function eligibleForPostseasonAchievement(scopes,year,place='champion') {
   if(!['champion','runnerUp','thirdPlace'].includes(place)) throw new Error('Unknown podium place')
   const s=scopes.allAvailableSeasons[year],life=scopes.lifecycles[year]
-  return Boolean(s?.podium?.[place]?.managerId && (life.legacy||s.postseasonResults?.verified===true) && (place!=='champion'||life.leagueSeasonComplete))
+  return Boolean(s?.podium?.[place]?.managerId && (life.legacy||s.postseasonResults?.verified===true) && life.leagueSeasonComplete)
 }
 export function getPlayoffQualification(scopes,year,managerId) {
   const evidence=scopes.allAvailableSeasons[year]?.playoffQualification?.[managerId]

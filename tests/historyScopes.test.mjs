@@ -88,7 +88,7 @@ test('regular-season completion, postseason progress and league finalization are
  assert.equal(scopes([post]).completedPostseasonMatchups[0].classification,'championship')
  post.podium={champion:{managerId:'max'},runnerUp:{managerId:'yaakov'}};post.postseasonResults={verified:true}
  assert.equal(eligibleForPostseasonAchievement(scopes([post]),2030,'champion'),false)
- assert.equal(eligibleForPostseasonAchievement(scopes([post]),2030,'runnerUp'),true)
+ assert.equal(eligibleForPostseasonAchievement(scopes([post]),2030,'runnerUp'),false)
  post.lifecycle={phase:'finalized',regularSeasonComplete:true,leagueSeasonComplete:true};post.seasonStatus='complete'
  const f=scopes([post]);assert.equal(f.activeSeason,null);assert.ok(eligibleForPostseasonAchievement(f,2030));assert.equal(Object.keys(f.completedLeagueSeasons).length,1)
 })
