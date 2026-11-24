@@ -28,3 +28,8 @@ dist-ssr
 # Raw historical migration inputs
 data-import/
 clownsters-ffb.code-workspace
+
+# Reviewed import publication journal/lock (never source data)
+.season-import.lock
+.season-import-transaction/
+*.season-import-tmp
