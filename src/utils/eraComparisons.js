@@ -19,7 +19,7 @@ export function buildEraComparisons(history, {scopes} = {}) {
     const scoring = seasons.map((s) => {
       const entries = Object.entries(s.managers).map(([managerId, row]) => ({ managerId, ...row })).filter((row) => Number.isFinite(row.ppg))
       const ppg = entries.map((row) => row.ppg).sort((a, b) => a - b)
-      return { year: s.season, ...(s.partialSeason != null ? {partialSeason:s.partialSeason,completedThroughWeek:s.completedThroughWeek,teamGames:s.teamGames,completedWeeks:s.completedWeeks} : {}), leagueAverage: s.leagueAverage, spread: ppg.length > 1 ? ppg.at(-1) - ppg[0] : null, teamPpg: entries }
+      return { year: s.season, ...(s.partialSeason != null ? {partialSeason:s.partialSeason,completedThroughWeek:s.completedThroughWeek,teamGames:s.teamGames,completedWeeks:s.completedWeeks,...(s.noncontiguousCompletion?{noncontiguousCompletion:true,regularSeasonStartWeek:s.regularSeasonStartWeek,physicalMatchups:s.physicalMatchups}:{})} : {}), leagueAverage: s.leagueAverage, spread: ppg.length > 1 ? ppg.at(-1) - ppg[0] : null, teamPpg: entries }
     })
     const allTeamPpg = scoring.filter(s => !scopes || scopes.completedRegularSeasons[s.year]).flatMap((s) => s.teamPpg.map((row) => row.ppg))
     const wins = new Map(), titles = new Map()

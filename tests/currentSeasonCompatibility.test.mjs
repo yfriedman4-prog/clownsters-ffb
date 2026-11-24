@@ -14,4 +14,5 @@ test('offseason, new season and zero games never substitute another season or en
  assert.equal(currentSeasonCompatibility(completed,managerIds).supported,false)
  const future=currentSeasonCompatibility({2027:initialized()},fixtureManagers);assert.equal(future.supported,false);assert.equal(future.season.season,2027)
  const zero=structuredClone(history[2026]);zero.completedThroughWeek=0;assert.equal(currentSeasonCompatibility({2026:zero},managerIds).supported,false)
+ const tied=structuredClone(history[2026]);tied.matchups[0].away.score=tied.matchups[0].home.score;assert.equal(currentSeasonCompatibility({2026:tied},managerIds).supported,false)
 })

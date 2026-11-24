@@ -1,21 +1,23 @@
 import Ajv from 'ajv'
 import { sha256 } from '@noble/hashes/sha2.js'
 import schema from '../config/seasonContract.schema.json' with {type:'json'}
+const compare = (a,b) => a<b?-1:a>b?1:0
 const validateShape = new Ajv({allErrors:true,strict:true}).compile(schema)
+export const isUtcTimestamp = t => typeof t==='string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(t) && Number.isFinite(Date.parse(t)) && new Date(t).toISOString().slice(0,19)===t.slice(0,19)
 export const PHASES = Object.freeze(['regular_season','postseason_pending','postseason','finalized'])
-export const canonicalString = value => JSON.stringify(value, function(key,v) { return v && typeof v==='object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))) : v })
+export const canonicalString = value => JSON.stringify(value, function(key,v) { return v && typeof v==='object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a],[b])=>compare(a,b))) : v })
 export const digest = value => Array.from(sha256(new TextEncoder().encode(canonicalString(value))), n=>n.toString(16).padStart(2,'0')).join('')
 const fail = message => {throw new Error(`Season contract: ${message}`)}
 export const matchupIdentity = (year,g) => `${year}:${g.week}:${[g.home.managerId,g.away.managerId].sort().join(':')}`
-export const resultFacts = g => ({id:g.id,week:g.week,teams:[g.home,g.away].map(t=>({managerId:t.managerId,score:t.score})).sort((a,b)=>a.managerId.localeCompare(b.managerId))})
+export const resultFacts = g => ({id:g.id,week:g.week,teams:[g.home,g.away].map(t=>({managerId:t.managerId,score:t.score})).sort((a,b)=>compare(a.managerId,b.managerId))})
 export const configurationFacts = s => ({season:s.season,start:s.regularSeasonStartWeek,end:s.regularSeasonEndWeek,weeks:s.regularSeasonWeeks,competition:Object.fromEntries(Object.entries(s.competition).filter(([k])=>k!=='configurationEvidenceId'))})
-export const scheduleFacts = s => s.matchups.filter(g=>g.week<=s.regularSeasonEndWeek).map(g=>({id:g.id,week:g.week,managerIds:[g.home.managerId,g.away.managerId].sort()})).sort((a,b)=>a.id.localeCompare(b.id))
-export const regularResultFacts = s => s.matchups.filter(g=>g.week<=s.regularSeasonEndWeek&&g.status==='completed').map(resultFacts).sort((a,b)=>a.id.localeCompare(b.id))
+export const scheduleFacts = s => s.matchups.filter(g=>g.week<=s.regularSeasonEndWeek).map(g=>({id:g.id,week:g.week,managerIds:[g.home.managerId,g.away.managerId].sort()})).sort((a,b)=>compare(a.id,b.id))
+export const regularResultFacts = s => s.matchups.filter(g=>g.week<=s.regularSeasonEndWeek&&g.status==='completed').map(resultFacts).sort((a,b)=>compare(a.id,b.id))
 export const qualificationFacts = s => Object.fromEntries(Object.entries(s.playoffQualification).map(([id,q])=>[id,q.status]))
 export const planFacts = s => s.postseasonPlan ? {rounds:s.postseasonPlan.rounds,requiredMatchupIds:s.postseasonPlan.requiredMatchupIds} : null
 export const classificationFacts = g => ({id:g.id,bracket:g.bracket,roundId:g.roundId,roundRole:g.roundRole})
 export const placementFacts = s => ({podium:Object.fromEntries(Object.entries(s.podium??{}).filter(([,p])=>p).map(([k,p])=>[k,p.managerId])),placements:s.postseasonResults.placements.map(p=>({managerId:p.managerId,place:p.place})).sort((a,b)=>a.place-b.place)})
-export const finalizationFacts = s => ({configuration:configurationFacts(s),schedule:scheduleFacts(s),regular:regularResultFacts(s),qualification:qualificationFacts(s),plan:planFacts(s),postseason:s.matchups.filter(g=>g.week>s.regularSeasonEndWeek).map(g=>({...resultFacts(g),status:g.status,...classificationFacts(g)})).sort((a,b)=>a.id.localeCompare(b.id)),byes:s.postseasonByes.map(b=>({managerId:b.managerId,roundId:b.roundId})),placements:placementFacts(s)})
+export const finalizationFacts = s => ({configuration:configurationFacts(s),schedule:scheduleFacts(s),regular:regularResultFacts(s),qualification:qualificationFacts(s),plan:planFacts(s),postseason:s.matchups.filter(g=>g.week>s.regularSeasonEndWeek).map(g=>({...resultFacts(g),status:g.status,...classificationFacts(g)})).sort((a,b)=>compare(a.id,b.id)),byes:s.postseasonByes.map(b=>({managerId:b.managerId,roundId:b.roundId})),placements:placementFacts(s)})
 export function requireEvidence(s,id,kind,facts) {
  const e=s.evidence[id]
  if(!e)fail(`${s.season}: missing ${kind} evidence '${id}'`)
@@ -46,8 +48,8 @@ export function validateVersionedSeason(s,{managerIds}={}) {
  if(s.regularSeasonEndWeek<s.regularSeasonStartWeek||s.regularSeasonWeeks!==s.regularSeasonEndWeek-s.regularSeasonStartWeek+1)fail('invalid regular-season boundaries/length')
  if(regularSeasonComplete!==(phase!=='regular_season')||leagueSeasonComplete!==(phase==='finalized')||s.seasonStatus!==(leagueSeasonComplete?'complete':'in_progress'))fail('contradictory lifecycle phase, completion flags or status alias')
  for(const [id,e]of Object.entries(s.evidence)){
-  if(!Number.isFinite(Date.parse(e.capturedAt))||!e.capturedAt.endsWith('Z'))fail(`evidence '${id}' requires an ISO UTC capturedAt`)
-  if(e.sourceType==='manual'&&(!e.approvedBy||!e.approvedAt||!Number.isFinite(Date.parse(e.approvedAt))))fail(`manual evidence '${id}' requires approvedBy/approvedAt`)
+  if(!isUtcTimestamp(e.capturedAt))fail(`evidence '${id}' requires an ISO UTC capturedAt`)
+  if(e.sourceType==='manual'&&(!e.approvedBy||!e.approvedAt||!isUtcTimestamp(e.approvedAt)))fail(`manual evidence '${id}' requires approvedBy/approvedAt`)
   if(new Set(e.assertions.map(a=>`${a.kind}:${a.digest}`)).size!==e.assertions.length)fail(`duplicate assertions in evidence '${id}'`)
  }
  requireEvidence(s,s.competition.configurationEvidenceId,'configuration',configurationFacts(s))
@@ -82,20 +84,24 @@ export function validateVersionedSeason(s,{managerIds}={}) {
  if(s.standings.length!==roster.length||new Set(s.standings.map(r=>r.managerId)).size!==roster.length)fail('standings must cover the roster exactly once')
  for(const row of s.standings){const r=rows.find(r=>r.managerId===row.managerId);if(!r)fail('unknown standings identity');for(const key of['wins','losses','ties','games','pointsFor','pointsAgainst'])if(row[key]!==r[key])fail(`${row.managerId}: ${key} does not reconcile (expected ${r[key]}, got ${row[key]})`)}
  const sv=s.regularStandingsVerification
- const ranks=s.standings.map(r=>r.rank).filter(r=>r!=null)
+ if(s.standings.some(r=>r.rank===0)&&!(s.season===2026&&!sv.verified))fail('rank 0 is only an unverified source sentinel preserved by the 2026 migration')
+ const ranks=s.standings.map(r=>r.rank).filter(r=>r!=null&&r!==0)
  if(ranks.some(r=>r>roster.length)||new Set(ranks).size!==ranks.length)fail('duplicate/out-of-range standings ranks')
  for(const group of sv.unresolvedGroups)if(group.rankMin>group.rankMax||group.rankMax>roster.length||group.managerIds.some(id=>!ids.has(id)||s.standings.find(r=>r.managerId===id)?.rank!=null))fail('invalid unresolved standings group')
+ if(sv.verified&&canonicalString(c.standingsOrder)==='["wins","pointsFor"]'){const ordered=[...s.standings].sort((a,b)=>a.rank-b.rank);for(let i=1;i<ordered.length;i++){const a=ordered[i-1],b=ordered[i];if(b.wins>a.wins||b.wins===a.wins&&b.pointsFor>a.pointsFor)fail('verified final standings contradict wins/PF ordering')}}
  if(sv.verified){if(!regularSeasonComplete||ranks.length!==roster.length||sv.unresolvedGroups.length)fail('verified final standings require certified completion and resolved placements');requireEvidence(s,sv.evidenceId,'regular_standings',s.standings)}else if(sv.evidenceId!==null)fail('unverified standings cannot claim verified evidence')
  if(regularSeasonComplete){if(summary.incompleteWeeks.length)fail('regular certification requires every expected result completed');requireEvidence(s,s.lifecycle.regularSeasonEvidenceId,'regular_results',{schedule:scheduleFacts(s),results:regularResultFacts(s)})}else if(s.lifecycle.regularSeasonEvidenceId!==null)fail('uncertified season cannot claim regular certificate')
  for(const [id,q]of Object.entries(s.playoffQualification)){
   if(!ids.has(id))fail(`unknown qualification manager ${id}`)
   if(q.verified){if(q.status==='unknown')fail('unknown qualification cannot be verified');requireEvidence(s,q.evidenceId,'qualification',qualificationFacts(s))}else if(q.status!=='unknown'||q.evidenceId!==null)fail('unverified qualification must remain unknown')
  }
+ const verifiedQualifications=Object.values(s.playoffQualification).filter(q=>q.verified)
+ if(c.playoffBerths!=null&&(verifiedQualifications.filter(q=>q.status==='qualified').length>c.playoffBerths||verifiedQualifications.filter(q=>q.status==='not_qualified').length>roster.length-c.playoffBerths))fail('verified qualification contradicts available berths')
  if(s.postseasonPlan){requireEvidence(s,s.postseasonPlan.evidenceId,'postseason_plan',planFacts(s));const rounds=s.postseasonPlan.rounds;if(new Set(rounds.map(r=>r.id)).size!==rounds.length||rounds.some(r=>r.weeks.some(w=>!c.playoffWeeks?.includes(w))))fail('invalid postseason rounds');for(const id of s.postseasonPlan.requiredMatchupIds)if(!s.matchups.some(g=>g.id===id&&g.week>s.regularSeasonEndWeek))fail(`required postseason fixture missing: ${id}`)}
  for(const g of s.matchups.filter(g=>g.week>s.regularSeasonEndWeek&&g.bracketVerified)){const r=s.postseasonPlan?.rounds.find(r=>r.id===g.roundId);if(!r||!r.weeks.includes(g.week)||r.bracket!==g.bracket||r.role!==g.roundRole)fail(`${g.id}: round disagrees with verified bracket plan`)}
  const byeKeys=new Set()
  for(const b of s.postseasonByes){const key=`${b.roundId}:${b.managerId}`,r=s.postseasonPlan?.rounds.find(r=>r.id===b.roundId);if(!ids.has(b.managerId)||!r||byeKeys.has(key)||s.matchups.some(g=>r.weeks.includes(g.week)&&[g.home.managerId,g.away.managerId].includes(b.managerId)))fail('invalid/duplicate postseason bye or played game during bye');byeKeys.add(key);requireEvidence(s,b.evidenceId,'bye',{managerId:b.managerId,roundId:b.roundId})}
- if(phase==='postseason')requireEvidence(s,s.lifecycle.postseasonEvidenceId,'postseason_started',planFacts(s))
+ if(phase==='postseason'||phase==='finalized'&&s.lifecycle.postseasonEvidenceId!=null)requireEvidence(s,s.lifecycle.postseasonEvidenceId,'postseason_started',planFacts(s))
  else if(phase!=='finalized'&&s.lifecycle.postseasonEvidenceId!==null)fail('postseason start evidence contradicts phase')
  const podium=Object.entries(s.podium??{}).filter(([,p])=>p)
  if(new Set(podium.map(([,p])=>p.managerId)).size!==podium.length||podium.some(([,p])=>!ids.has(p.managerId)))fail('invalid/duplicate podium identity')
@@ -118,6 +124,8 @@ export function validateVersionedSeason(s,{managerIds}={}) {
   if(!final||![final.home.managerId,final.away.managerId].includes(s.podium.champion.managerId)||![final.home.managerId,final.away.managerId].includes(s.podium.runnerUp.managerId))fail('champion/runner-up do not match verified final participants')
   if(final.home.score!==final.away.score){const winner=final.home.score>final.away.score?final.home.managerId:final.away.managerId;if(s.podium.champion.managerId!==winner)fail('champion contradicts final result')}
   else requireEvidence(s,s.lifecycle.finalizationEvidenceId,'tied_final_adjudication',{id:final.id,champion:s.podium.champion.managerId})
+  const third=required.find(g=>g.roundRole==='third_place')
+  if(third&&s.podium.thirdPlace){const id=s.podium.thirdPlace.managerId;if(![third.home.managerId,third.away.managerId].includes(id))fail('third-place result contradicts verified game participants');if(third.home.score===third.away.score)requireEvidence(s,s.lifecycle.finalizationEvidenceId,'tied_placement_adjudication',{id:third.id,thirdPlace:id});else if(id!==(third.home.score>third.away.score?third.home.managerId:third.away.managerId))fail('third-place result contradicts verified game score')}
   requireEvidence(s,s.lifecycle.finalizationEvidenceId,'finalization',finalizationFacts(s))
  }else if(s.lifecycle.finalizationEvidenceId!==null)fail('nonfinalized season cannot claim finalization')
  return {...summary,standings:rows,phase,initialized:summary.completedRegularMatchups===0&&phase==='regular_season'}

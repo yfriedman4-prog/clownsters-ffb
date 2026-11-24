@@ -13,12 +13,14 @@ function observationMetadata(scopes, season) {
   return {
     partialSeason: !scopes.lifecycles[season.season].regularSeasonComplete,
     completedThroughWeek: season.completedThroughWeek,
+    ...(season.schemaVersion===2&&games.some(g=>g.week>season.completedThroughWeek)?{noncontiguousCompletion:true,regularSeasonStartWeek:season.regularSeasonStartWeek}:{}),
     physicalMatchups: games.length,
     teamGames: games.length * 2,
     completedWeeks: scopes.fullyObservedRegularSeasonWeeks.filter(w => w.season === season.season).length,
   }
 }
 export function scoringSeasonStatus(row) {
+  if(row.partialSeason&&row.noncontiguousCompletion)return `${row.season} · In progress · ${row.physicalMatchups} completed games · ${row.completedThroughWeek<row.regularSeasonStartWeek?'No contiguous completed weeks':`Contiguous through Week ${row.completedThroughWeek}`}`
   return row.partialSeason ? `${row.season} · In progress · Through Week ${row.completedThroughWeek}` : String(row.season)
 }
 

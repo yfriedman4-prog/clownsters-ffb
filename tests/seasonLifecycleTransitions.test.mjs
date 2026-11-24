@@ -19,7 +19,7 @@ test('championship result alone remains unfinalized; explicit finalization valid
 test('finalized scoring amendments need explicit action, revision, reason and refreshed dependent evidence',()=>{
  const before=finalized(),target=structuredClone(before);target.matchups[0].home.score=130;refresh(target)
  assert.throws(()=>transitionSeason(before,'amend_finalized',{managerIds,evidenceId:'finalization',patch:{matchups:target.matchups}}),/reason/)
- const after=transitionSeason(before,'amend_finalized',{managerIds,reason:'Official correction',evidenceId:'finalization',patch:{matchups:target.matchups,standings:target.standings,evidence:target.evidence}})
+ const after=transitionSeason(before,'amend_finalized',{managerIds,reason:'Official correction',evidenceId:'finalization',regularSeasonEvidenceId:'replacement-regular',patch:{matchups:target.matchups,standings:target.standings,evidence:{...target.evidence,'replacement-regular':target.evidence.regular_results}}})
  assert.equal(after.revision,2);assertTransition(before,after,{operation:'amend_finalized',reason:'Official correction'})
  assert.throws(()=>assertTransition(before,after,{operation:'import_results'}),/amend_finalized/)
 })

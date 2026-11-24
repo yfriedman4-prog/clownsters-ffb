@@ -1,3 +1,5 @@
+import {createHash} from 'node:crypto'
+import {LEGACY_COMPLETED_SEASONS} from '../../src/utils/historyScopes.js'
 import fs from 'node:fs'
 import path from 'node:path'
 import {matchupIdentity,regularObservations,completionSummary} from '../../src/utils/seasonContract.js'
@@ -18,7 +20,8 @@ export function parseCsv(text){
 }
 function number(value,label,nullable=false){if(value==null||value.trim()===''){if(nullable)return null;throw new Error(`Missing ${label}; blank is not zero`)}const n=Number(value);if(!Number.isFinite(n))throw new Error(`Invalid ${label}`);return n}
 export function frbCandidate({directory,base,registry,mappings=[],statuses={},throughWeek,partial=false}){
- const read=prefix=>{const files=fs.readdirSync(directory).filter(f=>f.startsWith(prefix)&&f.endsWith('.csv'));if(files.length!==1)throw new Error(`Expected exactly one ${prefix} CSV, found ${files.length}`);return parseCsv(fs.readFileSync(path.join(directory,files[0]),'utf8'))}
+ const sourceArtifacts=[]
+ const read=prefix=>{const files=fs.readdirSync(directory).filter(f=>f.startsWith(prefix)&&f.endsWith('.csv'));if(files.length!==1)throw new Error(`Expected exactly one ${prefix} CSV, found ${files.length}`);const file=path.resolve(directory,files[0]),bytes=fs.readFileSync(file);sourceArtifacts.push({file,sha256:createHash('sha256').update(bytes).digest('hex')});return parseCsv(bytes.toString('utf8'))}
  const aliases=new Map();for(const m of registry.managers)for(const alias of m.aliases){const key=alias.toLowerCase();if(aliases.has(key)&&aliases.get(key)!==m.id)throw new Error(`Ambiguous manager alias ${alias}`);aliases.set(key,m.id)}
  const resolve=(owner,team)=>{const matches=mappings.filter(m=>m.season===base.season&&(!m.teamName||m.teamName===team)&&(!m.sourceName||m.sourceName===owner));if(matches.length>1)throw new Error('Ambiguous hidden identity mapping');const id=matches[0]?.managerId??aliases.get(owner?.toLowerCase());if(!id||!base.seasonTeams.some(t=>t.managerId===id))throw new Error(`Unresolved canonical identity ${owner} / ${team}`);return id}
  const s=structuredClone(base),rows=read('FRB_matchups_').filter(r=>number(r['Season Year'],'Season Year')===s.season),seen=new Set()
@@ -35,14 +38,15 @@ export function frbCandidate({directory,base,registry,mappings=[],statuses={},th
   s.completedThroughWeek=completionSummary(s).contiguousCutoff
   s.standings=regularObservations(s).map(r=>({...s.standings.find(t=>t.managerId===r.managerId),...r}))
  }else{
-  if(s.season!==2026||s.seasonStatus!=='in_progress')throw new Error('Compatibility FRB updates support existing unversioned active 2026 only; use v2 for new seasons')
-  const cutoff=throughWeek==null?s.completedThroughWeek:Number(throughWeek)
+  const legacy=LEGACY_COMPLETED_SEASONS.includes(s.season)&&s.seasonStatus==null
+  if(!legacy&&(s.season!==2026||s.seasonStatus!=='in_progress'))throw new Error('Compatibility FRB reads support approved legacy snapshots and existing active 2026 only; use v2 for new seasons')
+  const cutoff=throughWeek==null?(s.completedThroughWeek??s.regularSeasonEndWeek):Number(throughWeek)
   if(!Number.isInteger(cutoff)||cutoff<s.completedThroughWeek||cutoff>s.regularSeasonEndWeek)throw new Error('Invalid explicit reviewed completion cutoff')
   if(cutoff>s.completedThroughWeek&&s.matchups.some(g=>g.week>s.completedThroughWeek&&g.week<=cutoff&&!seen.has(matchupIdentity(s.season,g))))throw new Error('Advancing cutoff requires every expected source result')
-  s.completedThroughWeek=cutoff
+  if(!legacy||s.completedThroughWeek!=null)s.completedThroughWeek=cutoff
   const projected={...s,matchups:s.matchups.map(g=>({...g,status:g.week<=cutoff?'completed':'scheduled'}))}
   const totals=regularObservations(projected)
-  s.standings=s.standings.map(row=>{const r=totals.find(t=>t.managerId===row.managerId);return{...row,wins:r.wins,losses:r.losses,pointsFor:r.pointsFor,pointsAgainst:r.pointsAgainst,...(r.ties||row.ties!=null?{ties:r.ties}:{})}})
+  s.standings=s.standings.map(row=>{const r=totals.find(t=>t.managerId===row.managerId);return{...row,wins:r.wins,losses:r.losses,pointsFor:r.pointsFor,pointsAgainst:r.pointsAgainst,...((!legacy&&r.ties)||row.ties!=null?{ties:r.ties}:{})}})
  }
  const standingIds=new Set()
  for(const row of read('FRB_standings_').filter(r=>number(r['Season Year'],'Season Year')===s.season)){
@@ -51,5 +55,5 @@ export function frbCandidate({directory,base,registry,mappings=[],statuses={},th
   for(const [header,key]of[['Wins','wins'],['Losses','losses'],['Points For','pointsFor'],['Points Against','pointsAgainst'],['Ties','ties']])if(header in row){const expected=number(row[header],header);if(expected!==(actual[key]??0))throw new Error(`FRB ${id}: ${header} contradicts verified completed-game totals`)}
  }
  if(!partial&&standingIds.size!==s.seasonTeams.length)throw new Error('FRB standings snapshot missing managers')
- return {candidate:s,missingSourceMatchups:missing.map(g=>matchupIdentity(s.season,g))}
+ return {candidate:s,sourceArtifacts,missingSourceMatchups:missing.map(g=>matchupIdentity(s.season,g))}
 }

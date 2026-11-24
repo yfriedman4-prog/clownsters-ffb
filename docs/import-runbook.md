@@ -1,0 +1,111 @@
+# Reviewed season imports and lifecycle actions
+
+All commands default to **dry run**. Apply requires a separately completed review file binding operation, season, expected revision, base/candidate byte hashes, registry base/proposed hashes, approving actor/time and relevant correction/maintenance decisions. Generating a preview or a review template is not approval. Never insert a fictitious approving actor.
+
+## Validate and preview
+
+```sh
+node scripts/history/validate-season.mjs 2026
+node scripts/history/validate-season.mjs 2025
+node scripts/history/validate-season.mjs --candidate /tmp/candidate.json --artifacts-root /tmp/archived-source
+node scripts/history/import-frb.mjs --candidate /tmp/candidate.json --artifacts-root /tmp/archived-source --out /tmp/import-review
+```
+
+Outputs distinguish scheduled regular rows, completed games, unplayed fixtures, postseason completion, team-games, observed weeks, prefix and W–L–T/PF/PA. Current Week 10 must report 84 scheduled / 60 completed / 24 unplayed, not 84 completed games. The full repository candidate is checked for canonical IDs, duplicate/conflicting games and multiple active seasons.
+
+Each preview contains candidate JSON, `canonical.diff`, `reconciliation.md`, `reconciliation.json`, an unapproved `review.template.json`, and immutable hash-named before-image JSON for rollback. Reports include before/after reconciliation, every changed completed result, missing source rows, provenance and expected hashes. Review artifacts cannot be written under `src`, where Vite might import them as canonical data. Retain each reviewed artifact directory; use unique `--out` locations per proposed change.
+
+Existing file-based entry point and positional year/source-year remain:
+
+```sh
+node scripts/history/import-frb.mjs 2026 2026 --source-dir /tmp/frb-export --out /tmp/week-review
+```
+
+The compatibility path takes boundaries and prior completion from the existing canonical snapshot, not max W+L. Advancing an unversioned 2026 cutoff requires explicit reviewed `--through-week 11` and every corresponding source result. Standings must reconcile; no podium row finalizes the season. Legacy unchanged file replays are supported; historical changes require separate migration/review.
+
+V2 FRB imports use a source-neutral manifest with a complete base `season` (v2 metadata/evidence and schedule), plus `statuses: {"matchup-id": {"status":"completed", "completionEvidenceId":"source-evidence-id"}}`. CSV supplies actual scores and source standings; verified completion is not inferred from scores. The manifest must contain genuine source evidence with hashes for the archived files. CSV parsing supports quoted commas/newlines, distinguishes blanks from zero, and rejects ambiguous files, headers, identity mappings, duplicate results and contradictory totals. A complete source snapshot is the default; `--partial` explicitly accepts a reviewed subset while preserving the full expected schedule and reporting missing source rows.
+
+```sh
+node scripts/history/import-frb.mjs 2027 --manifest /tmp/frb-manifest.json --source-dir /tmp/frb-export --artifacts-root /tmp/archive --out /tmp/week-review
+```
+
+This is command syntax, **not authorization to initialize or import real 2027 data**. Human review must bind the FRB source artifact manifest hash from the generated template, and apply rechecks those source bytes. A normalized manual/file/Yahoo-export candidate can use `--candidate` through the same transaction validator; no network provider integration exists.
+
+## Explicit transitions
+
+```sh
+node scripts/history/transition-season.mjs initialize 2027 --candidate /tmp/new-season.json --out /tmp/init-review
+node scripts/history/transition-season.mjs certify_regular 2027 --manifest /tmp/certificate-action.json --out /tmp/cert-review
+node scripts/history/transition-season.mjs start_postseason 2027 --manifest /tmp/start-action.json --out /tmp/post-review
+node scripts/history/transition-season.mjs finalize 2027 --manifest /tmp/final-action.json --out /tmp/final-review
+node scripts/history/transition-season.mjs amend_finalized 2027 --manifest /tmp/amend-action.json --out /tmp/amend-review
+```
+
+Except initialize, an action manifest has `expectedRevision`, `evidenceId`, optional `reason`, optional replacement `regularSeasonEvidenceId`/`postseasonEvidenceId` references when renewing dependent certificates, and `patch` containing actual evidence/results/qualification/placement data. Ordinary lifecycle fields/revisions cannot be overwritten through patch. A minimum regular-certification example:
+
+```json
+{
+  "expectedRevision": 4,
+  "evidenceId": "regular-certificate",
+  "patch": {
+    "evidence": {
+      "regular-certificate": {
+        "sourceType": "manual",
+        "artifactRef": "evidence/reviewed-regular-results.json",
+        "artifactSha256": "REPLACE_WITH_ACTUAL_SHA256",
+        "sourceRevision": "authoritative-source-revision",
+        "capturedAt": "2027-01-01T00:00:00Z",
+        "approvedBy": "ACTUAL_REVIEWER",
+        "approvedAt": "2027-01-01T00:00:00Z",
+        "assertions": [{"kind": "regular_results", "digest": "REPLACE_WITH_DIGEST_OF_SCHEDULE_AND_COMPLETED_RESULTS"}]
+      }
+    }
+  }
+}
+```
+
+The placeholders intentionally do not validate. Follow `seasonContract.js` fact functions and actual archived evidence; copying an example is not approval. Initialization requires a complete scheduled v2 season at revision 1 with zero completed games. New manager registry entries may be supplied via `--registry-candidate`, only with initialization; existing entries/aliases cannot change.
+
+Regular certification requires every expected game complete and reconciled, but unresolved exact wins/PF seeding can remain pending. Verified playoff qualification is independent evidence; do not derive it from current top six or simulations. Postseason completion, round classification, byes and required outcomes use explicit evidence. Unknown third-place requirements block finalization. Required third place needs its actual verified result; not-awarded and approved-unavailable are distinct, and neither creates a third-place award.
+
+Finalized data only changes through `amend_finalized` with a reason, expected revision, reviewed corrections and renewed dependent certificates. Never reopen an old finalized season casually while another is active. An invalidated finalization that cannot be recertified blocks the amendment; handle any withdrawal/reopen as a separately reviewed maintenance migration.
+
+## Apply after review
+
+Copy the generated template to a separate review file, inspect the candidate/diff/reconciliation/evidence, fill in real approval metadata and required decisions, then rerun the **same command** with:
+
+```sh
+# Only after explicit review and authorization for the particular canonical change:
+node scripts/history/import-frb.mjs --candidate /tmp/candidate.json --artifacts-root /tmp/archive --out /tmp/import-review --apply --review /tmp/approved-review.json
+```
+
+Use the same `--apply --review` flags with lifecycle commands. Retroactive result changes require `allowCorrections: true` and a recorded reason. An amendment reason must match the reviewed request. Stale revision, canonical/registry byte changes, altered artifacts, mismatched hashes or changed candidate bytes reject before publication. Identical result replays do not increment revision or produce duplicate achievements. Source/configuration/regular pairing/identity changes cannot silently replace the established season contract.
+
+The commands never commit, push, merge or deploy. Inspect the resulting Git diff and run tests, validator, lint/build and relevant browser checks before separately authorized release actions. Approval metadata is a review record, not an authentication subsystem; authorized operators are responsible for source authority.
+
+## Publication, crashes and rollback
+
+A repository writer lock prevents concurrent commands. Validation, source verification, revision checks and complete-repository scopes run before any canonical write. For a single season file, bytes are staged in a same-directory exclusive temporary file, flushed, then renamed and its parent flushed. A publication journal holds hash-checked backups and review/action metadata before the canonical write begins.
+
+A registry-plus-season update uses several renames and **is not filesystem atomic**. Such a review must explicitly set `offline: true`; stop Vite/live consumers while applying. Stage and review the complete candidate tree, then restart only after validation or rollback. A live multi-file publication mechanism is not implemented.
+
+Ordinary caught write errors attempt full rollback from the journal. An abruptly terminated publisher leaves `.season-import-transaction/manifest.json` and a lock. Stop consumers, ensure the old publisher is gone, inspect the journal/reports, then explicitly recover:
+
+```sh
+node scripts/history/import-frb.mjs --root /path/to/repository --recover --apply
+```
+
+Recovery refuses a still-running publisher or canonical bytes that match neither recorded before nor candidate hash. It verifies all backup hashes before restoring, removes known interrupted temporary files, restores old bytes (or removes a newly initialized file), and clears the journal/lock. A crash after all renames but before journal cleanup can therefore roll back to the prior snapshot; reimporting later is safe. Never blindly delete an unexplained journal or external changes. If a crash occurred before any valid manifest was persisted, no canonical publication has begun; verify recorded base hashes with consumers stopped, archive diagnostics, then explicitly remove abandoned staging/lock/temp files. Do not treat deletion as recovery of an unknown state.
+
+For an already successful publication, rollback is a new reviewed revision/amendment, not blindly copying an old file over current data. Retain immutable before images, canonical diff, review and provenance. Validate the rollback's complete repository and expected current hashes. A finalized amendment remains finalized while replaced, preventing a second active season. Git provides version history only when the operator separately chooses to commit; the import tools do not do so automatically.
+
+## 2026 migration checkpoint — preview only
+
+```sh
+node scripts/history/migrate-season.mjs --out /workspace/artifacts/phase6b/migration
+node scripts/history/validate-season.mjs --candidate /workspace/artifacts/phase6b/migration/2026.candidate.json --artifacts-root /workspace/artifacts/phase6b/migration
+```
+
+The migration command rejects `--apply`. Its candidate keeps existing IDs, names, schedule, scores (including unplayed zero placeholders), standings and cutoff. It adds explicit completion, independent lifecycle flags, reconciled ties/games and real archived snapshot/configuration provenance. Rank-zero source sentinels remain unverified; qualification, postseason classifications, regular certification and finalization are not fabricated. Evidence archives are immutable and outside publication targets, so later approved migration cannot destroy its own provenance.
+
+No actual canonical migration, certification, finalization or 2027 initialization is part of Phase 6B. Applying a reviewed migration later requires separate approval and the generic reviewed transaction route with operation migrate; do not mistake code availability for that approval.

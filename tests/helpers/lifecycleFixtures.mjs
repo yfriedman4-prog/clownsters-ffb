@@ -15,7 +15,7 @@ export function refresh(s){
  if(s.postseasonPlan)s.postseasonPlan.evidenceId=evidence(s,'postseason_plan',planFacts(s))
  for(const q of Object.values(s.playoffQualification))if(q.verified)q.evidenceId=evidence(s,'qualification',qualificationFacts(s))
  for(const b of s.postseasonByes)b.evidenceId=evidence(s,'bye',{managerId:b.managerId,roundId:b.roundId},`bye:${b.managerId}`)
- if(s.lifecycle.phase==='postseason')s.lifecycle.postseasonEvidenceId=evidence(s,'postseason_started',planFacts(s))
+ if(s.lifecycle.phase==='postseason'||s.lifecycle.phase==='finalized'&&s.lifecycle.postseasonEvidenceId!=null)s.lifecycle.postseasonEvidenceId=evidence(s,'postseason_started',planFacts(s))
  if(s.postseasonResults.verified){s.postseasonResults.evidenceId=evidence(s,'placements',placementFacts(s));for(const p of Object.values(s.podium??{}).filter(Boolean))p.evidenceId='placements';for(const p of s.postseasonResults.placements)p.evidenceId='placements'}
  if(s.lifecycle.leagueSeasonComplete)s.lifecycle.finalizationEvidenceId=evidence(s,'finalization',finalizationFacts(s))
  return s

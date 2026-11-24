@@ -9,6 +9,7 @@ export function currentSeasonCompatibility(history,managerIds) {
  const regular=scopes.completedRegularSeasonMatchups.filter(g=>g.season===active.season),count=active.completedThroughWeek
  if(!count||!regular.length)return unavailable('No completed regular-season games. Current Season calculations are unavailable until a supported complete week is observed.')
  if(regular.some(g=>g.week>count)||regular.length!==count*6)return unavailable('Noncontiguous or incomplete results are available in League History. Current Season calculations await complete contiguous weeks.')
+ if(regular.some(g=>g.home.score===g.away.score))return unavailable('Completed ties are available in League History. Current Season record presentation and playoff calculations await a supported verified tie policy.')
  const names=active.seasonTeams.map(t=>t.teamName)
  if(names.some(n=>!n)||new Set(names).size!==12)return unavailable('Current Season team-name adapter requires unique season team names; League History uses canonical identities.')
  const projection={...active,matchups:active.matchups.filter(g=>g.week>=1&&g.week<=14)}

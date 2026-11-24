@@ -1,0 +1,54 @@
+# Season contract v2
+
+Implemented foundation: Phase 6A `/workspace/artifacts/phase6a/lifecycle-contract.md`; approved by the Phase 6B request. Structural schema: `src/config/seasonContract.schema.json`. Runtime semantic validation: `seasonContract.js`. Existing selectors remain in `historyScopes.js`; this is not a second analytics pipeline.
+
+## Lifecycle and eligibility
+
+| State | Persisted phase | Required evidence | Eligibility |
+| --- | --- | --- | --- |
+| Initialized (derived, no games) | regular_season | Configuration, complete expected regular schedule, canonical roster | Inventory/timeframes only; no fictitious games, PPG or achievements |
+| Regular play | regular_season | Completion evidence for each completed game; reconciled W–L–T/PF/PA | Played games; weekly awards only for fully observed weeks |
+| Certified regular season | postseason_pending | Every expected result completed; current schedule/results certificate | Completed regular-season records; verified qualification; placements stay pending unless independently verified |
+| Postseason play | postseason | Regular certificate and verified postseason-start evidence | Same regular statistics plus separate postseason inventory; no podium achievements |
+| Explicitly finalized | finalized | Full verified qualification, required completed/classified postseason outcomes, champion/runner-up, applicable third-place policy and placement evidence, finalization assertion | Finalized-season counts, verified podiums/titles and completed-league denominators |
+
+Flags derive from phase and must agree; `seasonStatus` remains an agreeing compatibility alias. Cutoff alone, podium presence and dates never certify/finalize v2. Zero active seasons is valid. More than one active season is rejected before publication. No annual History analytics changes are necessary for a new validated year.
+
+## Schema and evidence
+
+The JSON schema enumerates every property, rejects unknown fields, requires finite numeric completed scores and validates all required nested structures. Main fields:
+
+- `schemaVersion: 2`, positive `season` and `revision`, descriptive `source`.
+- Verified regular boundaries and `competition` configuration: teamCount, berths, bye seeds, divisions, playoff weeks, standings ordering, unresolved rules and third-place policy. Unknown playoff configuration may be null during initialization. 2026 retains its confirmed 12-team, 14-week, six-berth/two-bye/no-divisions, wins/PF, Weeks 15–17 configuration.
+- `seasonTeams`: stable registry IDs and season-specific descriptive names. Expected pairing inventory is attested by `scheduleEvidenceId`; `weeklyParticipants` declares regular byes when needed. Every expected week must have its scheduled fixtures, even when results are incomplete.
+- `matchups`: stable ID `season:week:sorted-manager-ids`, week, home/away IDs and scores, explicit status scheduled/in_progress/completed, completionEvidenceId. A real completed 0–0 tie is eligible. An unplayed numerical placeholder/live score is never a result.
+- `standings`: exactly one row per roster ID, W/L/T/games/PF/PA, and provisional or independently verified rank. Totals are recomputed from completed regular results; missing source values are never converted to zero. No exact-tie winner is chosen by ID/name.
+- `lifecycle`: one of the existing four phases, consistent completion flags, regular/postseason/finalization evidence references (nullable before applicable).
+- `regularStandingsVerification`: verified flag, evidence reference, unresolved groups with rank ranges. Statistical completion can coexist with unresolved seeding.
+- `playoffQualification`: per-manager qualified/not_qualified/unknown, verified flag and evidenceId. Unknown means pending, not eliminated. Complete verified participant counts must agree with configured berths.
+- `postseasonPlan`: verified rounds and required matchup IDs; `postseasonByes`: verified advances without fake scores/opponents/games. Brackets distinguish championship/consolation/placement/unknown, independently from round roles. Unknown legacy classification stays unknown.
+- `podium` and `postseasonResults`: only actual verified applicable results/placements. Champion, runner-up and third place all require league finalization before achievements count. A third-place game, if required in the plan, must agree with its placement; a tied final/placement requires explicit authoritative adjudication evidence.
+- `evidence`: source type file/manual/yahoo, archived artifact reference, real SHA-256, source revision, captured timestamp, and **structured assertions** `{kind,digest}`. Manual evidence additionally requires approvedBy/approvedAt. Apply verifies artifact bytes; browser scopes verify structural and dependency assertions. No Yahoo authentication or API request is implemented.
+
+Assertion facts are exported by `seasonContract.js`: configurationFacts, scheduleFacts, resultFacts, regularResultFacts, qualificationFacts, planFacts, classificationFacts, placementFacts, finalizationFacts. Use `digest(facts)` to produce an assertion. Assertions attest to facts after an authorized source/reviewer has verified them; computing a hash is not itself verification. The source-neutral validator cannot authenticate a commissioner or a Yahoo server: the operator must review authoritative archived data and retain its review record. Arbitrary incoming `verified:true` without the correct evidence/dependency assertions fails.
+
+Required assertion kinds are configuration, schedule, completion, regular_results, regular_standings (when final ranks verified), qualification, postseason_plan, classification, bye, postseason_started, placements, finalization, and conditional placement_exception/tied_final_adjudication/tied_placement_adjudication. Regular certificates bind schedule plus completed result facts. Finalization binds all relevant configuration, schedule, results, qualification, bracket, bye and placement facts; stale corrections invalidate dependencies. Source decimals are summed without selecting a new official rounding policy. Existing analytics display rounding and historical era averaging conventions remain intact.
+
+## Scope behavior and achievements
+
+V2 status is authoritative. The contiguous cutoff is derived from fully completed weeks starting at regularSeasonStartWeek; a completed game beyond a gap counts once in game, scoring and H2H scopes, without advancing the prefix. A partially observed week receives no weekly award. A later fully observed week can be eligible on its own even while an earlier gap remains; the prefix still stops at that gap. `completionBySeason` exposes v2 schedule/game/week/cutoff distinctions without changing legacy result shapes.
+
+Verified nonlegacy playoff appearances require certified regular completion, not league finalization. Overview, Directory/Profile and Record Book use the same policy. Unknown qualification stays out of the qualification-rate denominator; finalized participation counts stay separate. All podium helpers and consumers require league completion. Regular scoring/season records unlock independently; exact-tie final placement records do not. Optional third place renders only if present; unavailable evidence never generates credit.
+
+## Compatibility and deliberate implementation details
+
+- All 18 legacy years retain their existing interpretation and outputs. Existing unversioned 2026 retains cutoff semantics. New canonical seasons must be v2. The raw early runner-up helper expectation was tightened from true to false in the existing lifecycle test, as explicitly approved; the test was retained, not removed.
+- Structured assertion objects refine Phase 6A's illustrative textual assertions, enabling dependency checks.
+- Numeric scheduled placeholders are permitted, rather than forcing null, to preserve the existing 2026 future 0–0 scores exactly. Explicit status always excludes them. New scheduled results may use null.
+- Existing 2026 `rank: 0` values are retained solely as **unverified imported source sentinels**. All verified ranks must be positive and resolved. Other new seasons cannot use rank zero. This avoids fabricating ranks or altering the migration's standings values.
+- Historical FRB replays may validate unchanged snapshots, but changed legacy snapshots are blocked pending separate historical migration/review. No legacy files or mappings were changed by this implementation.
+- The migration preview archives the existing canonical snapshot and confirmed configuration. Its provenance does not claim possession of the original FRB export, invented qualifications, classified postseason, or finalization. Mutable publication targets cannot also serve as apply-time evidence artifacts.
+- Current Season preserves supported 2026 inputs and statistics. Future configurations, zero active/zero games, noncontiguous completion, inconsistent labels or unsupported schedules show unavailable states instead of switching years or filling missing scores. Supported 2026 forecasts receive regular-season-only inputs and still use their original validator/math. Completed ties are gated from legacy Current Season record presentation and forecasts pending a supported verified tie policy; History retains legitimate ties. Other solver-unsupported inputs produce an unavailable forecast. The frozen 2026 Week 7 report remains independent.
+- Broad Current Season sparse-week/all-play/identity refactoring and new-year forecast configurations remain future work. No actual 2027 data, 2026 certification/finalization or canonical migration is applied here.
+
+See `import-runbook.md` for the reviewed command and recovery workflow. All 215 historical postseason rows remain unclassified without new evidence. The 2012 historical tie omission, legacy inferred qualification, equal-year era averages, validated 2025 implementation and unresolved league rules remain unchanged.

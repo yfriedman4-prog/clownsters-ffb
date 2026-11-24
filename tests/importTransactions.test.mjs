@@ -24,7 +24,7 @@ test('invalid candidate, tampered review, missing provenance and publication err
  const root=repository();try{
   writeSeason(root,initialized());const file=path.join(root,'src/data/history/seasons/2027.json'),before=fs.readFileSync(file,'utf8'),s=JSON.parse(before);s.revision=2;s.matchups[0].status='completed';s.matchups[0].home.score=110;s.matchups[0].away.score=100;refresh(s);attach(s,root)
   const bad=structuredClone(s);bad.standings[0].pointsFor=1;assert.throws(()=>prepareImport(root,bad),/reconcile/)
-  const plan=prepareImport(root,s);assert.throws(()=>applyImport(plan,{...review(plan),candidateSha256:'fake'}),/review mismatch/)
+  const plan=prepareImport(root,s);fs.symlinkSync(path.join(root,'src/data/history/seasons'),path.join(root,'preview-alias'),'dir');assert.throws(()=>writeImportPreview(plan,path.join(root,'preview-alias')),/outside src/);assert.equal(fs.existsSync(path.join(root,'src/data/history/seasons/2027.candidate.json')),false);assert.throws(()=>applyImport(plan,{...review(plan),candidateSha256:'fake'}),/review mismatch/)
   fs.appendFileSync(path.join(root,'data-import/fixture.txt'),'changed');assert.throws(()=>applyImport(plan,review(plan)),/hash mismatch/);fs.writeFileSync(path.join(root,'data-import/fixture.txt'),'Synthetic reviewed test evidence only\n')
   assert.throws(()=>applyImport(plan,review(plan),{fault:stage=>{if(stage==='afterWrite')throw new Error('simulated I/O failure')}}),/I\/O/)
   assert.equal(fs.readFileSync(file,'utf8'),before);assert.equal(fs.existsSync(path.join(root,'.season-import-transaction')),false)
@@ -36,7 +36,8 @@ test('interrupted process leaves a recoverable journal; explicit recovery restor
   const code=`import fs from 'node:fs';import {prepareImport,applyImport} from './scripts/history/import-transaction.mjs';import {review} from './tests/helpers/importFixtures.mjs';const p=prepareImport(process.argv[1],JSON.parse(fs.readFileSync(process.argv[2])),{operation:'initialize'});applyImport(p,review(p),{fault:s=>{if(s==='afterWrite')process.exit(66)}})`
   const result=spawnSync(process.execPath,['--input-type=module','-e',code,root,file],{cwd:process.cwd(),encoding:'utf8'});assert.equal(result.status,66,result.stderr)
   assert.ok(fs.existsSync(path.join(root,'.season-import-transaction/manifest.json')))
-  recoverPublication(root);assert.equal(fs.existsSync(path.join(root,'src/data/history/seasons/2027.json')),false)
+  fs.writeFileSync(path.join(root,'src/data/history/seasons/2027.json.season-import-tmp'),'interrupted write')
+  recoverPublication(root);assert.equal(fs.existsSync(path.join(root,'src/data/history/seasons/2027.json.season-import-tmp')),false);assert.equal(fs.existsSync(path.join(root,'src/data/history/seasons/2027.json')),false)
  }finally{clean(root)}
 })
 test('new manager plus season requires bound review/offline maintenance and rolls back multi-file failure',()=>{

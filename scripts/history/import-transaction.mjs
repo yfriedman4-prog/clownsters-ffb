@@ -2,8 +2,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
 import {spawnSync} from 'node:child_process'
-import {buildHistoryScopes} from '../../src/utils/historyScopes.js'
-import {canonicalString,digest,resultFacts,configurationFacts,scheduleFacts,validateVersionedSeason} from '../../src/utils/seasonContract.js'
+import {buildHistoryScopes,LEGACY_COMPLETED_SEASONS} from '../../src/utils/historyScopes.js'
+import {canonicalString,digest,resultFacts,configurationFacts,scheduleFacts,validateVersionedSeason,matchupIdentity,isUtcTimestamp} from '../../src/utils/seasonContract.js'
 import {validateSeasonData,formatValidationReport} from '../../src/utils/seasonValidation.js'
 export const fileHash = bytes => createHash('sha256').update(bytes).digest('hex')
 export const seasonBytes = s => `${JSON.stringify(s,null,2)}\n`
@@ -36,6 +36,7 @@ export function assertTransition(before,after,{operation,reason}={}) {
   return
  }
  if(before.schemaVersion!==after.schemaVersion)fail('use explicit migration; import cannot change schemaVersion')
+ if(before.schemaVersion==null&&LEGACY_COMPLETED_SEASONS.includes(before.season)){if(operation!=='import_results'||semantic(before)!==semantic(after))fail('Legacy snapshot changes require separate historical review/migration; unchanged file replays remain supported');return}
  if(before.schemaVersion!==2){if(operation!=='import_results'||before.season!==2026||after.seasonStatus!=='in_progress'||canonicalString(before.podium)!==canonicalString(after.podium)||before.regularSeasonStartWeek!==after.regularSeasonStartWeek||before.regularSeasonEndWeek!==after.regularSeasonEndWeek)fail('unversioned compatibility permits only reviewed 2026 weekly results; lifecycle actions require migration');return}
  const previous=before.lifecycle.phase,next=after.lifecycle.phase
  if(operation==='import_results'&&previous==='finalized')fail('finalized results require explicit amend_finalized action')
@@ -61,20 +62,25 @@ export function prepareImport(root,candidate,{operation='import_results',reason,
  if(checkArtifacts)verifyArtifacts(next,artifactsRoot)
  const replay=Boolean(before&&semantic(before)===semantic(next)),actual=replay?before:next
  const changes=[]
- for(const g of before?.matchups??[]){const updated=actual.matchups.find(n=>(n.id??`${n.week}:${[n.home.managerId,n.away.managerId].sort().join(':')}`)===(g.id??`${g.week}:${[g.home.managerId,g.away.managerId].sort().join(':')}`));const complete=before.schemaVersion===2?g.status==='completed':g.week<=before.completedThroughWeek;if(complete&&(!updated||canonicalString(resultFacts({...g,id:g.id??`${g.week}`}))!==canonicalString(resultFacts({...updated,id:g.id??`${g.week}`}))||(before.schemaVersion===2?updated.status!=='completed':updated.week>actual.completedThroughWeek)))changes.push({week:g.week,managerIds:[g.home.managerId,g.away.managerId],before:g,after:updated??null})}
+ for(const g of before?.matchups??[]){const updated=actual.matchups.find(n=>matchupIdentity(actual.season,n)===matchupIdentity(before.season,g));const complete=before.schemaVersion===2?g.status==='completed':LEGACY_COMPLETED_SEASONS.includes(before.season)||g.week<=before.completedThroughWeek;if(complete&&(!updated||canonicalString(resultFacts({...g,id:g.id??`${g.week}`}))!==canonicalString(resultFacts({...updated,id:g.id??`${g.week}`}))||(before.schemaVersion===2?updated.status!=='completed':updated.week>actual.completedThroughWeek)))changes.push({week:g.week,managerIds:[g.home.managerId,g.away.managerId],before:g,after:updated??null})}
  const file=path.join('src/data/history/seasons',`${actual.season}.json`),previousBytes=before?fs.readFileSync(path.join(root,file),'utf8'):null
  const files=[{file,before:previousBytes,after:replay?previousBytes:seasonBytes(actual)}]
  if(registryCandidate)files.unshift({file:'src/data/history/managers.json',before:fs.readFileSync(path.join(root,'src/data/history/managers.json'),'utf8'),after:seasonBytes(registry)})
  return {operation,reason:reason??null,season:actual.season,expectedRevision:before?.revision??null,baseSha256:previousBytes==null?null:fileHash(previousBytes),candidateSha256:fileHash(files.at(-1).after),noop:files.every(f=>f.before===f.after),corrections:changes,report,beforeReport:before?validateSeasonData(before,{managerIds}):null,files,registryBaseSha256:fileHash(fs.readFileSync(path.join(root,'src/data/history/managers.json'))),registryCandidateSha256:registryCandidate?fileHash(seasonBytes(registry)):null,artifactsRoot,root}
 }
 export function writeImportPreview(plan,out) {
+ out=path.resolve(out);if(out===path.join(plan.root,'src')||out.startsWith(`${path.join(plan.root,'src')}${path.sep}`))fail('Review artifacts must be outside src; preview files must never enter the application data glob')
  fs.mkdirSync(out,{recursive:true})
+ const realOut=fs.realpathSync(out),sourceRoot=fs.realpathSync(path.join(plan.root,'src'));if(realOut===sourceRoot||realOut.startsWith(`${sourceRoot}${path.sep}`))fail('Review artifacts must be outside src, including through symlinks')
  const candidate=path.join(out,`${plan.season}.candidate.json`);fs.writeFileSync(candidate,plan.files.at(-1).after)
  const diffs=[]
- for(const [i,f]of plan.files.entries()){const a=path.join(out,`${i}.before`),b=path.join(out,`${i}.after`);fs.writeFileSync(a,f.before??'');fs.writeFileSync(b,f.after);const r=spawnSync('diff',['-u','--label',`a/${f.file}`,'--label',`b/${f.file}`,a,b],{encoding:'utf8'});if(r.status>1||r.error)fail('cannot create review diff');diffs.push(r.stdout);fs.unlinkSync(a);fs.unlinkSync(b)}
+ for(const [i,f]of plan.files.entries()){const a=path.join(out,`${i}.before`),b=path.join(out,`${i}.after`);fs.writeFileSync(a,f.before??'');fs.writeFileSync(b,f.after);const r=spawnSync('diff',['-u','--label',`a/${f.file}`,'--label',`b/${f.file}`,a,b],{encoding:'utf8'});if(r.status>1||r.error)fail('cannot create review diff');diffs.push(r.stdout);if(f.before!==null){const archive=path.join(out,`before-${fileHash(f.before)}.json`);if(fs.existsSync(archive)&&fileHash(fs.readFileSync(archive))!==fileHash(f.before))fail('immutable before-image archive conflict');if(!fs.existsSync(archive))fs.writeFileSync(archive,f.before)};fs.unlinkSync(a);fs.unlinkSync(b)}
  fs.writeFileSync(path.join(out,'canonical.diff'),diffs.join('\n'))
  const {files,root,artifactsRoot,...receipt}=plan;void files;void root;void artifactsRoot
+ fs.writeFileSync(path.join(out,'review.template.json'),seasonBytes({operation:plan.operation,season:plan.season,expectedRevision:plan.expectedRevision,baseSha256:plan.baseSha256,candidateSha256:plan.candidateSha256,registryBaseSha256:plan.registryBaseSha256,registryCandidateSha256:plan.registryCandidateSha256,sourceManifestSha256:plan.sourceArtifacts?.length?digest(plan.sourceArtifacts):null,approvedBy:null,approvedAt:null,reason:plan.reason,allowCorrections:false,offline:false}));
  fs.writeFileSync(path.join(out,'reconciliation.json'),seasonBytes(receipt));fs.writeFileSync(path.join(out,'reconciliation.md'),`# ${plan.operation} ${plan.season} — ${plan.noop?'idempotent no-op':'DRY RUN'}\n\n${formatValidationReport(plan.report)}\n\nRetroactive corrections: ${plan.corrections.length}\n\nBase SHA: ${plan.baseSha256}\nCandidate SHA: ${plan.candidateSha256}\nExpected revision: ${plan.expectedRevision}\n`)
+ const correctionLines=plan.corrections.map(c=>`- Week ${c.week}, ${c.managerIds.join(' vs ')}: ${c.before.home.score}–${c.before.away.score} → ${c.after?`${c.after.home.score}–${c.after.away.score} (${c.after.status??'cutoff-based'})`:'removed'}`)
+ fs.appendFileSync(path.join(out,'reconciliation.md'),`\n## Before\n\n${plan.beforeReport?formatValidationReport(plan.beforeReport):'No previous season'}\n\n## Review details\n\nReason: ${plan.reason??'not supplied'}\n\n${correctionLines.join('\n')||'No retroactive scoring corrections.'}\n\nChanged files: ${plan.files.filter(f=>f.before!==f.after).map(f=>f.file).join(', ')||'none'}\n`)
  return candidate
 }
 const journalDirectory=root=>path.join(root,'.season-import-transaction')
@@ -86,15 +92,16 @@ export function recoverPublication(root,{ownedLock=false}={}){
  if(!fs.existsSync(manifest))fail('no recovery journal; inspect stale lock/temp files before manual cleanup')
  const record=JSON.parse(fs.readFileSync(manifest,'utf8'))
  for(const f of record.files){const file=path.resolve(root,f.file);if(!file.startsWith(`${path.resolve(root)}/src/data/history/`))fail('invalid recovery path');const now=fs.existsSync(file)?fileHash(fs.readFileSync(file)):null;if(now!==f.beforeHash&&now!==f.afterHash)fail(`recovery blocked by external changes: ${f.file}`);if(f.beforeHash!==null){const i=record.files.indexOf(f);if(fileHash(fs.readFileSync(path.join(directory,`${i}.before`)))!==f.beforeHash)fail('recovery backup hash mismatch')}}
- for(const [i,f]of record.files.entries()){const file=path.join(root,f.file);if(f.beforeHash===null){if(fs.existsSync(file))fs.unlinkSync(file)}else{const bytes=fs.readFileSync(path.join(directory,`${i}.before`));if(fileHash(bytes)!==f.beforeHash)fail('recovery backup hash mismatch');atomicWrite(file,bytes)}}
+ for(const [i,f]of record.files.entries()){const file=path.join(root,f.file),temp=`${file}.season-import-tmp`;if(fs.existsSync(temp))fs.unlinkSync(temp);if(f.beforeHash===null){if(fs.existsSync(file))fs.unlinkSync(file)}else{const bytes=fs.readFileSync(path.join(directory,`${i}.before`));if(fileHash(bytes)!==f.beforeHash)fail('recovery backup hash mismatch');atomicWrite(file,bytes)}}
  fs.rmSync(directory,{recursive:true});const lock=path.join(root,'.season-import.lock');if(fs.existsSync(lock))fs.unlinkSync(lock)
  return {recovered:true,files:record.files.map(f=>f.file)}
 }
 export function applyImport(plan,review,{fault}={}) {
  for(const key of['operation','season','expectedRevision','baseSha256','candidateSha256'])if(review[key]!==plan[key])fail(`review mismatch: ${key}`)
- if(!review.approvedBy?.trim()||!Number.isFinite(Date.parse(review.approvedAt)))fail('explicit apply requires reviewed approvedBy/approvedAt')
+ if(typeof review.approvedBy!=='string'||!review.approvedBy.trim()||!isUtcTimestamp(review.approvedAt))fail('explicit apply requires reviewed approvedBy/approvedAt')
  if(plan.corrections.length&&(!review.allowCorrections||!(review.reason??plan.reason)?.trim()))fail('retroactive corrections require allowCorrections review and a reason')
  if(review.registryBaseSha256!==plan.registryBaseSha256||review.registryCandidateSha256!==plan.registryCandidateSha256)fail('review must bind registry base and proposed additions')
+ if(plan.sourceArtifacts?.length){if(review.sourceManifestSha256!==digest(plan.sourceArtifacts))fail('review must bind FRB source artifact manifest');for(const a of plan.sourceArtifacts)if(fileHash(fs.readFileSync(a.file))!==a.sha256)fail('FRB source changed since dry run')}
  if(plan.operation==='amend_finalized'&&review.reason!==plan.reason)fail('amendment reason must match review')
  if(fileHash(plan.files.at(-1).after)!==plan.candidateSha256)fail('candidate bytes changed after review')
  const allowed=new Set([`src/data/history/seasons/${plan.season}.json`,'src/data/history/managers.json']);if(plan.files.some(f=>!allowed.has(f.file))||new Set(plan.files.map(f=>f.file)).size!==plan.files.length)fail('invalid publication paths')
@@ -112,9 +119,11 @@ export function applyImport(plan,review,{fault}={}) {
   validateVersionedOrCompatibility(candidate,registry.managers.map(m=>m.id));verifyArtifacts(candidate,plan.artifactsRoot)
   const all=readRepository(plan.root).history;buildHistoryScopes({...all,[candidate.season]:candidate},{managerIds:registry.managers.map(m=>m.id)})
   if(!changed.length)return {applied:false,noop:true}
+  if(candidate.schemaVersion===2)for(const e of Object.values(candidate.evidence)){const source=fs.realpathSync(path.resolve(plan.artifactsRoot,e.artifactRef));if(changed.some(f=>path.resolve(plan.root,f.file)===source))fail('Archive provenance outside publication targets before apply')}
+  if(plan.registryCandidateSha256!=null&&fileHash(plan.files.find(f=>f.file.endsWith('managers.json')).after)!==plan.registryCandidateSha256)fail('registry bytes changed after review')
   fs.mkdirSync(directory)
   for(const [i,f]of changed.entries())if(f.before!==null)atomicWrite(path.join(directory,`${i}.before`),f.before)
-  atomicWrite(path.join(directory,'manifest.json'),seasonBytes({files:changed.map(f=>({file:f.file,beforeHash:f.before===null?null:fileHash(f.before),afterHash:fileHash(f.after)}))}));journal=true
+  atomicWrite(path.join(directory,'manifest.json'),seasonBytes({operation:plan.operation,season:plan.season,reason:plan.reason,review,files:changed.map(f=>({file:f.file,beforeHash:f.before===null?null:fileHash(f.before),afterHash:fileHash(f.after)}))}));journal=true
   for(const [i,f]of changed.entries()){fault?.('beforeWrite',i);atomicWrite(path.join(plan.root,f.file),f.after);fault?.('afterWrite',i)}
   fault?.('beforeReceipt',changed.length)
   fs.rmSync(directory,{recursive:true});journal=false
