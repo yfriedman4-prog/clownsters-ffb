@@ -2,7 +2,14 @@ function SeasonHistory({
   activeSeason,
   activeHistoricalSeason,
   getManagerName,
+  scopes,
+  inclusionControl,
 }) {
+  if(!activeHistoricalSeason)return <section><h1>League History</h1>{inclusionControl}<p>No eligible seasons. Include Current Season to view available games.</p></section>
+  const provisional=Boolean(activeHistoricalSeason.integration && !activeHistoricalSeason.integration.leagueSeasonComplete)
+  const regularComplete=activeHistoricalSeason.integration?.regularSeasonComplete??true
+  const showPodium=Boolean(activeHistoricalSeason.podium?.champion && activeHistoricalSeason.podium?.runnerUp && activeHistoricalSeason.podium?.thirdPlace)
+  const observedWeeks=scopes?new Set(scopes.fullyObservedRegularSeasonWeeks.filter(w=>w.season===Number(activeSeason)).map(w=>w.week)):null
   const historicalRegularSeasonMatchups =
     activeHistoricalSeason.matchups.filter(
       (matchup) =>
@@ -77,6 +84,7 @@ function SeasonHistory({
     week <= activeHistoricalSeason.regularSeasonEndWeek;
     week++
   ) {
+    if(observedWeeks && !observedWeeks.has(week)) continue
     const weekMatchups = historicalRegularSeasonMatchups.filter(
       (matchup) => matchup.week === week
     )
@@ -162,6 +170,8 @@ function SeasonHistory({
         </div>
       </div>
 
+      {inclusionControl}
+      {showPodium && <>
       <div className="history-section-header">
         <div className="eyebrow">FINAL RESULTS</div>
         <h2>{activeSeason} Podium</h2>
@@ -204,6 +214,8 @@ function SeasonHistory({
         </div>
       </div>
 
+      </>}
+      {regularComplete && <>
       <div className="history-section-header">
         <div className="eyebrow">REGULAR SEASON AWARDS</div>
         <h2>{activeSeason} Regular Season Awards</h2>
@@ -229,6 +241,7 @@ function SeasonHistory({
         <div className="scoring-champion-icon">🏆</div>
       </div>
 
+      </>}
       <div className="history-section-header weekly-awards-header">
         <h2>Weekly High-Score Winners</h2>
       </div>
@@ -272,10 +285,10 @@ function SeasonHistory({
         <div className="eyebrow">
           {activeSeason} RECORD BOOK
         </div>
-        <h2>Season Records</h2>
+        <h2>{provisional?'Completed-Game Highlights':'Season Records'}</h2>
       </div>
 
-      <div className="record-grid">
+      {historicalRegularSeasonScores.length>0 ? <div className="record-grid">
         <div className="record-card">
           <span>HIGHEST WEEK</span>
           <strong>{historicalHighestWeek.teamName}</strong>
@@ -300,7 +313,7 @@ function SeasonHistory({
           </div>
         </div>
 
-        <div className="record-card">
+        {regularComplete && <div className="record-card">
           <span>BEST POINT DIFFERENTIAL</span>
           <strong>
             {historicalBestPointDifferential.teamName}
@@ -322,20 +335,20 @@ function SeasonHistory({
               : ''}
             {historicalBestPointDifferential.pointDifferential.toFixed(1)}
           </div>
-        </div>
-      </div>
+        </div>}
+      </div> : <p>No completed games in this season yet.</p>}
 
       <div className="history-standings">
         <div className="history-section-header">
           <div className="eyebrow">
             REGULAR SEASON STANDINGS
           </div>
-          <h2>{activeSeason} Regular Season</h2>
+          <h2>{activeSeason} {provisional?'Standings · Provisional':'Regular Season'}</h2>
         </div>
 
         <div className="history-table">
           <div className="history-row history-heading">
-            <div>#</div>
+            <div>{provisional?'NOW':'#'}</div>
             <div>TEAM</div>
             <div>MANAGER</div>
             <div>RECORD</div>
@@ -368,7 +381,7 @@ function SeasonHistory({
                 </div>
 
                 <div>
-                  {team.wins}-{team.losses}
+                  {team.wins}-{team.losses}{provisional?`-${team.ties}`:''}
                 </div>
 
                 <div>
