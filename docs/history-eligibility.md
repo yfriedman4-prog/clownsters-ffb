@@ -10,3 +10,69 @@ This foundation is not connected to production pages. The regression fixture was
 - The existing 2025 comparison script compares full names to legacy short labels and reports 27 failures. Fixture validation separately protects both canonical 2025 game statistics and the legacy dashboard standings.
 - Historical scoring formats are not normalized by this work.
 - Production historical filters, minimum-season thresholds and layouts remain unchanged.
+
+## Scope API and validation
+
+`buildHistoryScopes(history, { managerIds, includeCurrentSeason = true })` takes the canonical season collection and IDs from the existing manager registry. It never discovers identities from team names. Returned containers and derived snapshots are deeply frozen; caller-owned inputs are neither mutated nor frozen. One cloned season snapshot is shared across season scopes. No replacement canonical data files are introduced.
+
+Returns:
+
+- `allAvailableSeasons`, `completedLeagueSeasons`, `completedRegularSeasons`, `activeSeason` (object or null), and `gameEligibleSeasons`.
+- `completedRegularSeasonMatchups`, `completedPostseasonMatchups`, and `fullyObservedRegularSeasonWeeks` obey active-game inclusion.
+- `unplayedMatchups` and `unclassifiedMatchups` are inventory/diagnostic scopes and remain available when inclusion is off.
+- `lifecycles`, `validationWarnings`, `canonicalManagerIds`, and the resolved inclusion option.
+
+Every returned matchup has `season`, stable `identity`, `completion`, and `classification`. All post-regular-season games, including completed historical export rows, retain `classification: 'unknown'` unless explicit bracket verification is supplied. They must not be used as championship-bracket evidence merely because they are in `completedPostseasonMatchups`.
+
+Duplicate unordered season/week/participant identities (including reversed home/away, exact duplicates and conflicting scores), duplicate source IDs, repeated regular-season participants, unknown managers, bad boundaries, and nonfinite completed scores throw validation errors. Zero scores are valid completed results. Scores in future fixtures never establish completion. Missing fixtures cause a warning and suppress weekly awards; they do not erase the remaining valid observed games. A declaration of regular-season completion with missing full weeks is rejected.
+
+`eligibleForCompletedRegularStatistics(scopes, year)` uses independently certified regular-season completion. `eligibleForPostseasonAchievement(scopes, year, place)` requires verified result evidence; a championship additionally requires league finalization. The explicit legacy catalog accepts existing imported podium evidence. `getPlayoffQualification` returns `qualified`, `not_qualified` or `unknown`, and treats legacy inference as unknown, leaving existing legacy analytics untouched. `getParticipation` distinguishes all selected played seasons, completed league participation, and completed regular-season participation. `meetsMinimumSeasonThreshold` accepts the existing caller's minimum; it does not replace the fixed three-season Record Book rule or the Overview's adaptive rule.
+
+Season completion scopes are lifecycle inventories, independent of the active-game switch. Phase 3 must choose the metric's scope and explicit timeframe rather than globally substituting one collection.
+
+## Lifecycle compatibility and proposed future schema
+
+Only the exact 18 years in `LEGACY_COMPLETED_SEASONS` are recognized as `legacy_completed` when lifecycle/status fields are absent. These require their imported podiums and fully observed regular-season weeks. A new season with missing lifecycle/status is `unknown`, excluded from game eligibility, and exposed in `allAvailableSeasons`/diagnostic matchup scopes. Missing status never generally means completed.
+
+The existing `seasonStatus: 'in_progress'` schema requires a bounded `completedThroughWeek`. It identifies completed regular fixtures only. Reaching the final week does not by itself certify final standings or a finalized league season. Existing production imports are unchanged.
+
+Proposed future declaration:
+
+```json
+{
+  "season": 2030,
+  "regularSeasonStartWeek": 1,
+  "regularSeasonEndWeek": 14,
+  "regularSeasonWeeks": 14,
+  "completedThroughWeek": 14,
+  "lifecycle": {
+    "phase": "postseason_pending",
+    "regularSeasonComplete": true,
+    "leagueSeasonComplete": false
+  }
+}
+```
+
+Allowed phases map to distinct normalized states:
+
+| Phase | Normalized state | Regular complete | League complete |
+| --- | --- | --- | --- |
+| `regular_season` | `active_regular_season` | false | false |
+| `postseason_pending` | `regular_season_complete` | true | false |
+| `postseason` | `postseason_in_progress` | true | false |
+| `finalized` | `finalized` | true | true |
+
+Flags, phase, completion marker and any legacy `seasonStatus` must agree. Explicit `seasonStatus: 'complete'` is accepted only with a final regular-season marker and complete observed schedule. It does not independently verify a podium. Zero active seasons is valid; more than one nonfinalized explicit lifecycle is an error. Dates/calendar years play no role.
+
+Regular fixtures are completed according to the regular-season cutoff (including genuine 0–0 ties); explicit per-game statuses must agree. Postseason fixtures require `status: 'completed'`, `scheduled`, or `in_progress` in new schemas. Absent completion is `unknown`, even if scores are nonzero. Verified bracket classification uses `bracket: 'championship' | 'consolation'` plus `bracketVerified: true`; otherwise classification remains unknown. `postseasonResults: { verified: true }` accompanies the existing `podium` result fields. Verified playoff evidence uses `playoffQualification: { managerId: { status: 'qualified' | 'not_qualified' | 'unknown', verified: true } }`; standings and simulations are never evidence.
+
+The default weekly schedule expects each rostered manager once per regular week. An explicit `weeklyParticipants: { "week": ["managerId", "..."] }` can represent scheduled byes; incomplete weeks do not earn weekly awards. Doubleheaders and preseason fixtures are outside this contract and require a deliberate extension, not heuristic classification.
+
+## Future shared inclusion preference (not activated)
+
+- Storage key: `clownsters-history-preferences-v1`, independent of `clownsters-navigation-v1`.
+- Value: `{ "version": 1, "includeCurrentSeason": true }`; absent, invalid or inaccessible storage resolves to enabled.
+- One preference applies to relevant League History game-based metrics, including H2H and Rivalries. Disabling it excludes active game statistics consistently, including the active-inclusive H2H views that currently behave differently.
+- It never certifies full-season records, playoff qualification or championship results.
+- Explicit year ranges remain explicit. All Time/Modern upper bounds resolve from the chosen eligibility scope; fixed historical eras do not move.
+- No storage access, visible control, page connection or navigation change is implemented in Phase 2.
