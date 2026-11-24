@@ -937,7 +937,7 @@ page !== 'history' &&
   <EraComparisons historicalSeasons={completedHistoricalSeasons} getManagerName={getManagerName} />
 )}
 {mode === 'history' && page === 'scoring-analytics' && (
-  <ScoringAnalytics historicalSeasons={completedHistoricalSeasons} getManagerName={getManagerName} />
+  <ScoringAnalytics historicalSeasons={historicalSeasons} scopes={historyScopes} inclusionControl={<HistoryInclusionControl scopes={historyScopes} onChange={changeHistoryInclusion}/>} getManagerName={getManagerName} />
 )}
 {mode === 'history' && page === 'managers' && (
   <div className="history-managers-hub">

@@ -1,7 +1,29 @@
-export function buildScoringTrends(historicalSeasons, startYear, endYear) {
-  return Object.values(historicalSeasons)
-    .filter((s) => s.seasonStatus !== 'in_progress' && s.season >= startYear && s.season <= endYear)
-    .sort((a, b) => a.season - b.season)
+import { embeddedH2HSeasons } from './historyIntegration.js'
+
+// Reuse the unified completed-game projection; unscoped callers retain legacy behavior.
+function scoringSeasons(history, startYear, endYear, scopes, completedRegularOnly = false) {
+  return Object.values(scopes ? embeddedH2HSeasons(scopes) : history)
+    .filter(s => (scopes || s.seasonStatus !== 'in_progress') && s.season >= startYear && s.season <= endYear)
+    .filter(s => !completedRegularOnly || !scopes || scopes.completedRegularSeasons[s.season])
+    .sort((a,b) => a.season - b.season)
+}
+function observationMetadata(scopes, season) {
+  if (!scopes || scopes.lifecycles[season.season].legacy) return {}
+  const games = scopes.completedRegularSeasonMatchups.filter(g => g.season === season.season)
+  return {
+    partialSeason: !scopes.lifecycles[season.season].regularSeasonComplete,
+    completedThroughWeek: season.completedThroughWeek,
+    physicalMatchups: games.length,
+    teamGames: games.length * 2,
+    completedWeeks: scopes.fullyObservedRegularSeasonWeeks.filter(w => w.season === season.season).length,
+  }
+}
+export function scoringSeasonStatus(row) {
+  return row.partialSeason ? `${row.season} · In progress · Through Week ${row.completedThroughWeek}` : String(row.season)
+}
+
+export function buildScoringTrends(historicalSeasons, startYear, endYear, {scopes} = {}) {
+  return scoringSeasons(historicalSeasons, startYear, endYear, scopes)
     .map((season) => {
       const totals = new Map()
       for (const game of season.matchups ?? []) {
@@ -18,6 +40,7 @@ export function buildScoringTrends(historicalSeasons, startYear, endYear) {
       const leagueAverage = leagueGames ? leaguePoints / leagueGames : null
       return {
         season: season.season,
+        ...observationMetadata(scopes, season),
         leagueAverage,
         managers: Object.fromEntries([...totals].map(([id, entry]) => [id, {
           games: entry.games,
@@ -30,15 +53,13 @@ export function buildScoringTrends(historicalSeasons, startYear, endYear) {
 }
 
 // One observation per team's completed regular-season matchup (not one per matchup).
-export function buildScoringDistributions(historicalSeasons, startYear, endYear, managerId = 'all') {
+export function buildScoringDistributions(historicalSeasons, startYear, endYear, managerId = 'all', {scopes} = {}) {
   const quantile = (sorted, p) => {
     const position = (sorted.length - 1) * p
     const lo = Math.floor(position), hi = Math.ceil(position)
     return sorted[lo] + (sorted[hi] - sorted[lo]) * (position - lo)
   }
-  return Object.values(historicalSeasons)
-    .filter((s) => s.seasonStatus !== 'in_progress' && s.season >= startYear && s.season <= endYear)
-    .sort((a, b) => a.season - b.season)
+  return scoringSeasons(historicalSeasons, startYear, endYear, scopes)
     .map((season) => {
       const scores = []
       for (const game of season.matchups ?? []) {
@@ -49,14 +70,15 @@ export function buildScoringDistributions(historicalSeasons, startYear, endYear,
       }
       if (!scores.length) return null
       scores.sort((a, b) => a - b)
-      return { season: season.season, count: scores.length, min: scores[0], q1: quantile(scores, .25), median: quantile(scores, .5), q3: quantile(scores, .75), max: scores[scores.length - 1] }
+      return { season: season.season, ...observationMetadata(scopes, season), count: scores.length, min: scores[0], q1: quantile(scores, .25), median: quantile(scores, .5), q3: quantile(scores, .75), max: scores[scores.length - 1] }
     })
     .filter(Boolean)
 }
 
 // Individual manager-season scoring performances; completed regular seasons only.
-export function buildTopScoringSeasons(historicalSeasons, startYear, endYear) {
-  return buildScoringTrends(historicalSeasons, startYear, endYear).flatMap((row) => {
+export function buildTopScoringSeasons(historicalSeasons, startYear, endYear, {scopes} = {}) {
+  const eligible = Object.fromEntries(scoringSeasons(historicalSeasons, startYear, endYear, scopes, true).map(s => [s.season,s]))
+  return buildScoringTrends(historicalSeasons, startYear, endYear, {scopes}).filter(row => eligible[row.season]).flatMap((row) => {
     const season = Object.values(historicalSeasons).find((s) => s.season === row.season)
     return Object.entries(row.managers).map(([managerId, stats]) => ({
       managerId, season: row.season, teamName: season?.seasonTeams?.find((t) => t.managerId === managerId)?.teamName ?? '—',
@@ -67,8 +89,8 @@ export function buildTopScoringSeasons(historicalSeasons, startYear, endYear) {
 }
 
 // Matrix cells use the same completed regular-season scoring baseline as trends.
-export function buildScoringHeatmap(historicalSeasons, startYear, endYear) {
-  return buildScoringTrends(historicalSeasons, startYear, endYear).map((row) => {
+export function buildScoringHeatmap(historicalSeasons, startYear, endYear, {scopes} = {}) {
+  return buildScoringTrends(historicalSeasons, startYear, endYear, {scopes}).map((row) => {
     const seasonData = Object.values(historicalSeasons).find((season) => season.season === row.season)
     return { ...row, teamNames: Object.fromEntries((seasonData?.seasonTeams ?? []).map((team) => [team.managerId, team.teamName])) }
   })
