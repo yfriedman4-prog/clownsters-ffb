@@ -1,3 +1,4 @@
+import {currentSeasonCompatibility} from './utils/currentSeasonAdapter.js'
 import { buildHistoryScopes } from './utils/historyScopes.js'
 import { integratedSeason,embeddedH2HSeasons } from './utils/historyIntegration.js'
 import HistoryInclusionControl from './components/history/HistoryInclusionControl.jsx'
@@ -30,13 +31,11 @@ const historicalSeasons = Object.fromEntries(
     season,
   ])
 )
-const completedHistoricalSeasons = Object.fromEntries(
-  Object.entries(historicalSeasons).filter(
-    ([, season]) => season.seasonStatus !== 'in_progress'
-  )
-)
-const CURRENT_SEASON = 2026
-const currentSeason = historicalSeasons[CURRENT_SEASON]
+const completedHistoricalSeasons = buildHistoryScopes(historicalSeasons,{managerIds:managerRegistry.managers.map(m=>m.id)}).completedLeagueSeasons
+const currentCompatibility=currentSeasonCompatibility(historicalSeasons,managerRegistry.managers.map(m=>m.id))
+const CURRENT_SEASON = currentCompatibility.season?.season
+// Empty internal inputs never render as another season or as synthetic score observations.
+const currentSeason = currentCompatibility.supported ? currentCompatibility.season : {season:CURRENT_SEASON,completedThroughWeek:0,regularSeasonWeeks:0,seasonTeams:[],matchups:[]}
 const completedCurrentMatchups = currentSeason.matchups.filter(
   (matchup) => matchup.week <= currentSeason.completedThroughWeek
 )
@@ -753,6 +752,7 @@ const cumulativePointsChartData = Array.from(
 )}
 
       <main className="dashboard">
+{mode==='current' && !currentCompatibility.supported && page!=='midseason' ? <section className="panel"><h1>Current Season unavailable</h1><p role="status">{currentCompatibility.reason}</p></section> : <>
 {page !== 'dashboard' &&
 page !== 'standings' &&
 page !== 'matchups' &&
@@ -780,7 +780,7 @@ page !== 'history' &&
     </p>
   </section>
 ) : page === 'playoffs' ? (
-    <PlayoffScenarios season={currentSeason} />
+    <>{currentCompatibility.playoffSeason ? <PlayoffScenarios season={currentCompatibility.playoffSeason} /> : <section className="panel"><h1>Playoff calculations unavailable</h1><p role="status">{currentCompatibility.playoffReason}</p></section>}</>
 ) : page === 'midseason' ? (
     <MidseasonReport />
 ) : page === 'dashboard' ? (
@@ -2030,6 +2030,7 @@ page !== 'history' &&
     getManagerName={getManagerName}
   />
 )}
+      </>}
       </main>
     </div>
   )
