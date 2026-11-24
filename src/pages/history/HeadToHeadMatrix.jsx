@@ -1,13 +1,16 @@
 import { useMemo, useState } from 'react'
 import { buildHeadToHeadMatrix } from '../../utils/headToHeadAnalytics'
 
-export default function HeadToHeadMatrix({ historicalSeasons, getManagerName, onSelectManager }) {
+export default function HeadToHeadMatrix({ historicalSeasons, getManagerName, onSelectManager, inclusionControl }) {
   const years = useMemo(() => Object.values(historicalSeasons).map((s) => s.season).sort((a, b) => a - b), [historicalSeasons])
-  const [start, setStart] = useState(years[0])
-  const [end, setEnd] = useState(years[years.length - 1])
+  // Null endpoints follow eligibility; explicit choices survive inclusion changes.
+  const [range, setRange] = useState({ start: null, end: null })
+  const start = range.start ?? years[0]
+  const end = range.end ?? years.at(-1)
+  const filterYears = [...new Set([...years, range.start, range.end].filter(Number.isInteger))].sort((a,b)=>a-b)
   const [focused, setFocused] = useState('all')
   const { managerIds, matrix, matchupCount } = useMemo(
-    () => buildHeadToHeadMatrix(historicalSeasons, start, end),
+    () => buildHeadToHeadMatrix(historicalSeasons, start ?? Infinity, end ?? -Infinity),
     [historicalSeasons, start, end]
   )
   const ids = useMemo(() => [...managerIds].sort((a, b) => getManagerName(a).localeCompare(getManagerName(b))), [managerIds, getManagerName])
@@ -15,20 +18,21 @@ export default function HeadToHeadMatrix({ historicalSeasons, getManagerName, on
 
   return (
     <section className="h2h-section" aria-label="Head-to-head matrix">
+      {inclusionControl}
       <div className="h2h-controls">
         <div>
           <h2>Head-to-Head Matrix</h2>
-          <p>Regular-season results, including completed 2026 games. Each cell shows the row manager’s wins–losses–ties against the column manager.</p>
+          <p>Completed regular-season results. Each cell shows the row manager’s wins–losses–ties against the column manager.</p>
         </div>
         <div className="h2h-filters">
           <label>From
-            <select value={start} onChange={(e) => { const year = Number(e.target.value); setStart(year); if (year > end) setEnd(year) }}>
-              {years.map((year) => <option key={year} value={year}>{year}</option>)}
+            <select value={start} onChange={(e) => { const year = Number(e.target.value); setRange({start:year,end:year>end?year:end}) }}>
+              {filterYears.map((year) => <option key={year} value={year}>{year}</option>)}
             </select>
           </label>
           <label>Through
-            <select value={end} onChange={(e) => { const year = Number(e.target.value); setEnd(year); if (year < start) setStart(year) }}>
-              {years.map((year) => <option key={year} value={year}>{year}</option>)}
+            <select value={end} onChange={(e) => { const year = Number(e.target.value); setRange({start:year<start?year:start,end:year}) }}>
+              {filterYears.map((year) => <option key={year} value={year}>{year}</option>)}
             </select>
           </label>
           <label>Focus manager
@@ -58,7 +62,7 @@ export default function HeadToHeadMatrix({ historicalSeasons, getManagerName, on
           </tr>)}</tbody>
         </table>
       </div>
-      <p className="h2h-footnote">Select a manager name to open their existing profile. Rivalry details will follow in Milestone 2C.</p>
+      <p className="h2h-footnote">Select a manager name to open their existing profile. Open a rivalry from the profile’s Head-to-Head Records.</p>
     </section>
   )
 }
