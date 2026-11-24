@@ -1,3 +1,4 @@
+import { playedSeasonRows } from './historyIntegration.js'
 const LEAGUE_ERAS = [
   {
     id: 'highSchool',
@@ -79,7 +80,7 @@ function getFinish(season, managerId) {
   return null
 }
 
-function summarizeSeasons(seasons) {
+function summarizeSeasons(seasons, integrated=false) {
   const summary = {
     seasons: seasons.length,
     wins: 0,
@@ -159,13 +160,28 @@ function summarizeSeasons(seasons) {
         )
       : 0
 
+  if(integrated){
+    summary.completedSeasons=seasons.filter(s=>s.completedSeason!==false).length
+    summary.playoffEligibleSeasons=seasons.filter(s=>s.completedSeason!==false && s.madePlayoffs!==null).length
+    summary.playoffPercentage=summary.playoffEligibleSeasons?Number((summary.playoffAppearances/summary.playoffEligibleSeasons*100).toFixed(1)):0
+  }
   return summary
 }
 
 export function getManagerProfile(
   historicalSeasons,
-  managerId
+  managerId,
+  {scopes}={}
 ) {
+  if(scopes){
+    const legacy=Object.fromEntries(Object.entries(scopes.completedLeagueSeasons).filter(([y])=>scopes.lifecycles[y].legacy))
+    const base=getManagerProfile(legacy,managerId)
+    const extra=Object.keys(scopes.gameEligibleSeasons).filter(y=>!scopes.lifecycles[y].legacy).flatMap(y=>playedSeasonRows(scopes,y)).filter(t=>t.managerId===managerId)
+    if(!extra.length)return base
+    const rows=[...(base?.seasons??[]),...extra],eras={}
+    for(const era of LEAGUE_ERAS){const eligible=rows.filter(s=>s.season>=era.startSeason&&(era.endSeason==null||s.season<=era.endSeason));eras[era.id]={...era,endSeason:era.endSeason??Math.max(...rows.map(s=>s.season)),...summarizeSeasons(eligible,true)}}
+    return {managerId,career:summarizeSeasons(rows,true),eras,seasons:[...rows].sort((a,b)=>b.season-a.season)}
+  }
   const seasons = Object.values(historicalSeasons)
     .sort((a, b) => a.season - b.season)
     .flatMap((season) => {

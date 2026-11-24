@@ -4,6 +4,8 @@ function ManagerDirectory({
   historicalSeasons,
   getManagerName,
   onSelectManager,
+  scopes,
+  inclusionControl,
 }) {
   const seasons = Object.values(historicalSeasons)
     .map((season) => season.season)
@@ -12,7 +14,8 @@ function ManagerDirectory({
   const history = aggregateHistory(
     historicalSeasons,
     seasons[0],
-    seasons[seasons.length - 1]
+    seasons[seasons.length - 1],
+    {scopes}
   )
 
   const managers = [...history.managers].sort((a, b) =>
@@ -31,6 +34,7 @@ function ManagerDirectory({
         </p>
       </div>
 
+      {inclusionControl}
       <div className="history-directory-grid">
         {managers.map((manager) => (
           <button
@@ -52,6 +56,7 @@ function ManagerDirectory({
                   {manager.seasons === 1
                     ? 'season'
                     : 'seasons'}
+                  {manager.completedSeasons!=null && <small>{manager.completedSeasons} completed · {manager.games} games</small>}
                 </div>
               </div>
 

@@ -294,7 +294,7 @@ const podiumLeaders = historyStats.leaders.podiums
                 <XAxis dataKey="season" stroke="#aab7ca" tickLine={false} interval="preserveStartEnd" />
                 <YAxis stroke="#aab7ca" tickLine={false} domain={['auto', 'auto']} width={52} />
                 <Tooltip contentStyle={{ background: '#182438', border: '1px solid #52627a', borderRadius: 8, color: '#f1f5f9' }}
-                  formatter={(value) => [Number(value).toFixed(2), 'Avg team points']} labelFormatter={(year) => `Season ${year}`} />
+                  formatter={(value) => [Number(value).toFixed(2), 'Avg team points']} labelFormatter={(year) => `Season ${year}${scopes.activeSeason?.season===Number(year)&&scopes.includeCurrentSeason?` · In progress · Through Week ${scopes.activeSeason.completedThroughWeek}`:''}`} />
                 <Line type="monotone" dataKey="average" name="Avg team points" stroke="#39d6b0" strokeWidth={3} dot={{ r: 3 }} connectNulls={false} />
                 {highest && <ReferenceDot x={highest.season} y={highest.average} r={6} fill="#e4ba65" stroke="#101827" />}
                 {lowest && lowest.season !== highest?.season && <ReferenceDot x={lowest.season} y={lowest.average} r={6} fill="#ef7878" stroke="#101827" />}

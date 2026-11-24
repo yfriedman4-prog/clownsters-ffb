@@ -8,17 +8,21 @@ function ManagerProfile({
   getManagerName,
   onBack,
   onSelectRivalry,
+  scopes,
+  inclusionControl,
     backLabel = 'Overview',
 }) {
   const profile = getManagerProfile(
     historicalSeasons,
-    managerId
+    managerId,
+    {scopes}
   )
 
   if (!profile) {
     return (
       <section className="panel">
-        <p>Manager profile not found.</p>
+        {inclusionControl}
+        <p>No eligible completed-game participation for this manager. Include Current Season to view active-season statistics.</p>
         <button type="button" onClick={onBack}>
           Back to Overview
         </button>
@@ -56,10 +60,11 @@ function ManagerProfile({
         <h1>{getManagerName(managerId)}</h1>
 
         <p>
-          {career.seasons} seasons · {firstSeason}–{lastSeason}
+          {career.seasons} seasons · {firstSeason}–{lastSeason}{career.completedSeasons!=null?` · ${career.completedSeasons} completed`:""}
         </p>
       </div>
 
+      {inclusionControl}
       <div className="history-profile-achievements">
         <div className="history-profile-achievement">
           <span>CHAMPIONSHIPS</span>
@@ -69,7 +74,7 @@ function ManagerProfile({
         <div className="history-profile-achievement">
           <span>PLAYOFFS</span>
           <strong>
-            {career.playoffAppearances}/{career.seasons}
+            {career.playoffAppearances}/{career.playoffEligibleSeasons??career.seasons}
           </strong>
           <small>
             {career.playoffPercentage.toFixed(1)}%
@@ -105,7 +110,7 @@ function ManagerProfile({
 
           <div>
             <span>SEASONS</span>
-            <strong>{career.seasons}</strong>
+            <strong>{career.seasons}</strong>{career.completedSeasons!=null && <small className="history-scope-note">{career.completedSeasons} completed · {career.games} games</small>}
           </div>
 
           <div>
@@ -195,7 +200,7 @@ function ManagerProfile({
                 <div>
                   <span>PLAYOFFS</span>
                   <strong>
-                    {era.playoffAppearances}/{era.seasons}
+                    {era.playoffAppearances}/{era.playoffEligibleSeasons??era.seasons}
                   </strong>
                 </div>
 
@@ -242,9 +247,7 @@ function ManagerProfile({
       </div>
 
       {profile.seasons.map((season) => {
-        const record = `${season.wins}-${season.losses}${
-          season.ties > 0 ? `-${season.ties}` : ''
-        }`
+        const record = `${season.wins}-${season.losses}${season.inProgress||season.ties>0?`-${season.ties}`:''}`
 
         let finishLabel = '—'
         let finishClass = ''
@@ -266,7 +269,7 @@ function ManagerProfile({
             key={season.season}
           >
             <div className="history-profile-season-year">
-              {season.season}
+              {season.season}{season.inProgress && <small className="history-progress-label">In progress · Week {season.completedThroughWeek}</small>}
             </div>
 
             <div className="history-profile-season-team">
@@ -286,21 +289,21 @@ function ManagerProfile({
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
                 }
-              )}
+              )}{season.inProgress && <small className="history-progress-label">PA {season.pointsAgainst.toFixed(2)}</small>}
             </div>
 
             <div>
-              {season.pointsPerGame.toFixed(1)}
+              {season.pointsPerGame.toFixed(season.inProgress?2:1)}
             </div>
 
             <div
               className={
-                season.madePlayoffs
+                season.madePlayoffs===null?'history-profile-playoff-pending':season.madePlayoffs
                   ? 'history-profile-playoff-yes'
                   : 'history-profile-playoff-no'
               }
             >
-              {season.madePlayoffs ? 'Yes' : '—'}
+              {season.madePlayoffs===null?'Pending':season.madePlayoffs?'Yes':'—'}
             </div>
 
             <div
@@ -320,6 +323,7 @@ function ManagerProfile({
     historicalSeasons={h2hSeasons ?? historicalSeasons}
     getManagerName={getManagerName}
     onSelectRivalry={onSelectRivalry}
+    scopeLabel={scopes ? scopes.includeCurrentSeason&&scopes.activeSeason ? `${scopes.activeSeason.season} included through Week ${scopes.activeSeason.completedThroughWeek}`:'Completed seasons only':undefined}
   />
 
       </section>
