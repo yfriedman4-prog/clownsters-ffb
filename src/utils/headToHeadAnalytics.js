@@ -9,7 +9,7 @@ export function getCompletedH2HMatchups(historicalSeasons, startSeason = -Infini
         ? (season.completedThroughWeek ?? 0)
         : Infinity
       return (season.matchups ?? [])
-        .filter((match) => match.week >= first && match.week <= last && match.week <= completed)
+        .filter((match) => match.week >= first && match.week <= last && (season.schemaVersion===2 ? match.status==='completed' : match.week <= completed))
         .filter((match) => match.home?.managerId && match.away?.managerId &&
           match.home.managerId !== match.away.managerId &&
           Number.isFinite(match.home.score) && Number.isFinite(match.away.score))

@@ -1,3 +1,4 @@
+import {validateVersionedSeason} from './seasonContract.js'
 /** Unified validated selectors shared by League History consumers. */
 export const LEGACY_COMPLETED_SEASONS = Object.freeze([2006,2007,2008,2009,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025])
 const fail = message => { throw new Error(`History scope validation: ${message}`) }
@@ -41,6 +42,7 @@ function lifecycle(season) {
   return {state:'unknown',legacy:false,active:false,regularSeasonComplete:false,leagueSeasonComplete:false}
 }
 function gameCompletion(season,life,game,regular) {
+  if(season.schemaVersion===2)return game.status==='completed'?'completed':'unplayed'
   if (game.status!=null && !['completed','scheduled','in_progress'].includes(game.status)) fail(`${season.season}: invalid matchup status`)
   if (regular && (life.legacy || season.completedThroughWeek!=null)) {
     const completed=life.legacy || game.week<=season.completedThroughWeek
@@ -59,10 +61,11 @@ export function buildHistoryScopes(history,{managerIds,includeCurrentSeason=true
   const canonical=new Set(managerIds),raw=Array.isArray(history)?history:Object.values(history??{})
   const seasons=structuredClone(raw).sort((a,b)=>a.season-b.season)
   const years=new Set(),lifecycles={},regular=[],postseason=[],unplayed=[],unclassified=[],weeks=[],warnings=[]
-  const active=[]
+  const active=[],completionBySeason={}
   for (const s of seasons) {
     if (years.has(s.season)) fail(`duplicate season ${s.season}`)
     years.add(s.season)
+    if(s.schemaVersion!=null){if(s.schemaVersion!==2)fail(`${s.season}: unsupported schemaVersion`);completionBySeason[s.season]=validateVersionedSeason(s,{managerIds})}
     const life=lifecycle(s);lifecycles[s.season]=life
     if (life.active) active.push(s)
     const roster=s.seasonTeams?.map(t=>t.managerId)
@@ -92,7 +95,7 @@ export function buildHistoryScopes(history,{managerIds,includeCurrentSeason=true
       }
       const completion=gameCompletion(s,life,g,isRegular)
       if (completion==='completed' && ![g.home.score,g.away.score].every(Number.isFinite)) fail(`${s.season}: missing or nonfinite completed scores`)
-      if (!isRegular && g.bracket!=null && !['championship','consolation','unknown'].includes(g.bracket)) fail(`${s.season}: unsupported bracket classification`)
+      if (!isRegular && g.bracket!=null && !(s.schemaVersion===2?['championship','consolation','placement','unknown']:['championship','consolation','unknown']).includes(g.bracket)) fail(`${s.season}: unsupported bracket classification`)
       const match={...g,season:s.season,identity,completion,classification:isRegular?'regular_season':g.bracketVerified===true ? g.bracket??'unknown':'unknown'}
       if(completion==='unplayed') unplayed.push(match)
       else if(completion==='unknown') unclassified.push(match)
@@ -110,7 +113,7 @@ export function buildHistoryScopes(history,{managerIds,includeCurrentSeason=true
       const games=byWeek.get(week)??[],observed=games.flatMap(g=>[g.home.managerId,g.away.managerId])
       const full=expected.length>0&&observed.length===expected.length&&expected.every(id=>observed.includes(id))
       if(full) {weeks.push({season:s.season,week,matchups:games,managerIds:expected});completeWeeks++}
-      else if(life.legacy || week<=(s.completedThroughWeek??0)) warnings.push(`${s.season} Week ${week}: completed schedule is not fully observed; weekly awards withheld`)
+      else if(life.legacy || week<=(s.completedThroughWeek??0) || s.schemaVersion===2&&games.length>0) warnings.push(`${s.season} Week ${week}: completed schedule is not fully observed; weekly awards withheld`)
     }
     if(life.regularSeasonComplete && completeWeeks!==s.regularSeasonEndWeek-s.regularSeasonStartWeek+1) fail(`${s.season}: completed regular season lacks fully observed weeks`)
   }
@@ -126,6 +129,7 @@ export function buildHistoryScopes(history,{managerIds,includeCurrentSeason=true
     fullyObservedRegularSeasonWeeks:weeks.filter(w=>eligibleYears.has(w.season)),
     // Inventory scopes remain available even if active game statistics are excluded.
     unplayedMatchups:unplayed,unclassifiedMatchups:unclassified,validationWarnings:warnings,
+    ...(Object.keys(completionBySeason).length?{completionBySeason}:{}),
     includeCurrentSeason,canonicalManagerIds:[...managerIds],
   })
 }
