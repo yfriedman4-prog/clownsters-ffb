@@ -114,3 +114,14 @@ test('corrections recompute without double counting and all outputs are immutabl
  assert.throws(()=>{result.activeSeason.completedThroughWeek=2},TypeError)
  s.matchups[0].home.score=5;const corrected=scopes([s]);assert.equal(corrected.completedRegularSeasonMatchups.length,2);assert.equal(corrected.completedRegularSeasonMatchups[0].home.score,5);assert.equal(result.completedRegularSeasonMatchups[0].home.score,0)
 })
+test('a final regular-week cutoff alone does not certify completion; postponed postseason fixtures remain unplayed',()=>{
+ const s=tiny();s.completedThroughWeek=2
+ const result=scopes([s]);assert.equal(result.completedRegularSeasonMatchups.length,4);assert.equal(Object.keys(result.completedRegularSeasons).length,0)
+ assert.equal(scopes({}).activeSeason,null)
+ const badLegacy=structuredClone(history[2025]);badLegacy.completedThroughWeek=999;assert.throws(()=>scopes([badLegacy]),/completedThroughWeek/)
+ badLegacy.completedThroughWeek=10;assert.throws(()=>scopes([badLegacy]),/contradicts/)
+ const post=finishRegular(tiny(),'postseason');post.matchups.push({week:3,status:'scheduled',bracket:'consolation',bracketVerified:true,home:{managerId:'max',score:999},away:{managerId:'yaakov',score:999}})
+ const pending=scopes([post]);assert.equal(pending.completedPostseasonMatchups.length,0);assert.equal(pending.unplayedMatchups.length,1)
+ post.matchups[4].status='completed';delete post.matchups[4].home.score
+ assert.throws(()=>scopes([post]),/nonfinite completed/)
+})

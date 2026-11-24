@@ -10,13 +10,14 @@ function lifecycle(season) {
   const first=season.regularSeasonStartWeek,last=season.regularSeasonEndWeek
   if (!integer(season.season) || !integer(first) || !integer(last) || first>last) fail('invalid season or regular-season boundaries')
   if (season.regularSeasonWeeks != null && season.regularSeasonWeeks!==last-first+1) fail(`${season.season}: inconsistent regular-season length`)
+  const through=season.completedThroughWeek
+  if (through!=null && (!Number.isInteger(through) || through<first-1 || through>last)) fail(`${season.season}: invalid completedThroughWeek`)
   const legacy=season.seasonStatus==null && season.lifecycle==null && LEGACY_COMPLETED_SEASONS.includes(season.season)
   if (legacy) {
+    if (through!=null && through!==last) fail(`${season.season}: legacy completion contradicts regular-season marker`)
     if (!['champion','runnerUp','thirdPlace'].every(k=>season.podium?.[k]?.managerId)) fail(`${season.season}: legacy completion requires its imported podium`)
     return {state:'legacy_completed',legacy:true,active:false,regularSeasonComplete:true,leagueSeasonComplete:true}
   }
-  const through=season.completedThroughWeek
-  if (through!=null && (!Number.isInteger(through) || through<first-1 || through>last)) fail(`${season.season}: invalid completedThroughWeek`)
   if (season.lifecycle) {
     const {phase,regularSeasonComplete,leagueSeasonComplete}=season.lifecycle
     const phases={regular_season:'active_regular_season',postseason_pending:'regular_season_complete',postseason:'postseason_in_progress',finalized:'finalized'}
