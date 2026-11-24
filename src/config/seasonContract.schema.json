@@ -1,0 +1,967 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://clownsters.local/schemas/season-v2.json",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "season": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "importedFrom": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "provider",
+        "importedFrom"
+      ],
+      "additionalProperties": false
+    },
+    "seasonStatus": {
+      "enum": [
+        "in_progress",
+        "complete"
+      ]
+    },
+    "regularSeasonStartWeek": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "regularSeasonEndWeek": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "regularSeasonWeeks": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "completedThroughWeek": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "lifecycle": {
+      "type": "object",
+      "properties": {
+        "phase": {
+          "enum": [
+            "regular_season",
+            "postseason_pending",
+            "postseason",
+            "finalized"
+          ]
+        },
+        "regularSeasonComplete": {
+          "type": "boolean"
+        },
+        "leagueSeasonComplete": {
+          "type": "boolean"
+        },
+        "regularSeasonEvidenceId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "postseasonEvidenceId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finalizationEvidenceId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "phase",
+        "regularSeasonComplete",
+        "leagueSeasonComplete",
+        "regularSeasonEvidenceId",
+        "postseasonEvidenceId",
+        "finalizationEvidenceId"
+      ],
+      "additionalProperties": false
+    },
+    "competition": {
+      "type": "object",
+      "properties": {
+        "teamCount": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "playoffBerths": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "byeSeeds": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "uniqueItems": true
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "divisions": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "playoffWeeks": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "standingsOrder": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "configurationEvidenceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unresolvedRules": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "placementPolicy": {
+          "type": "object",
+          "properties": {
+            "thirdPlace": {
+              "enum": [
+                "required",
+                "not_awarded",
+                "unavailable_approved",
+                "unresolved"
+              ]
+            },
+            "exceptionEvidenceId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "thirdPlace"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "teamCount",
+        "playoffBerths",
+        "byeSeeds",
+        "divisions",
+        "playoffWeeks",
+        "standingsOrder",
+        "configurationEvidenceId",
+        "unresolvedRules",
+        "placementPolicy"
+      ],
+      "additionalProperties": false
+    },
+    "scheduleEvidenceId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "seasonTeams": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "managerId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "teamName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sourceManagerName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sourceOwnerId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "managerId",
+          "teamName"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 2
+    },
+    "weeklyParticipants": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uniqueItems": true
+      }
+    },
+    "matchups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "week": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "enum": [
+              "scheduled",
+              "in_progress",
+              "completed"
+            ]
+          },
+          "completionEvidenceId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "home": {
+            "type": "object",
+            "properties": {
+              "managerId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "score": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "teamName": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sourceManagerName": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "managerId",
+              "score"
+            ],
+            "additionalProperties": false
+          },
+          "away": {
+            "type": "object",
+            "properties": {
+              "managerId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "score": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "teamName": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sourceManagerName": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "managerId",
+              "score"
+            ],
+            "additionalProperties": false
+          },
+          "bracket": {
+            "enum": [
+              "championship",
+              "consolation",
+              "placement",
+              "unknown"
+            ]
+          },
+          "bracketVerified": {
+            "type": "boolean"
+          },
+          "classificationEvidenceId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "roundId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "roundRole": {
+            "enum": [
+              "quarterfinal",
+              "semifinal",
+              "final",
+              "third_place",
+              "placement",
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "week",
+          "status",
+          "completionEvidenceId",
+          "home",
+          "away"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "standings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "managerId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "teamName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sourceManagerName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "wins": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "losses": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ties": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "games": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pointsFor": {
+            "type": "number"
+          },
+          "pointsAgainst": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "managerId",
+          "rank",
+          "wins",
+          "losses",
+          "ties",
+          "games",
+          "pointsFor",
+          "pointsAgainst"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 2
+    },
+    "regularStandingsVerification": {
+      "type": "object",
+      "properties": {
+        "verified": {
+          "type": "boolean"
+        },
+        "evidenceId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unresolvedGroups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "managerIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 2,
+                "uniqueItems": true
+              },
+              "rankMin": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "rankMax": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "managerIds",
+              "rankMin",
+              "rankMax"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "verified",
+        "evidenceId",
+        "unresolvedGroups"
+      ],
+      "additionalProperties": false
+    },
+    "playoffQualification": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "qualified",
+              "not_qualified",
+              "unknown"
+            ]
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "evidenceId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "verified",
+          "evidenceId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "postseasonPlan": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "evidenceId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rounds": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "weeks": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  },
+                  "bracket": {
+                    "enum": [
+                      "championship",
+                      "consolation",
+                      "placement",
+                      "unknown"
+                    ]
+                  },
+                  "role": {
+                    "enum": [
+                      "quarterfinal",
+                      "semifinal",
+                      "final",
+                      "third_place",
+                      "placement",
+                      "unknown"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "weeks",
+                  "bracket",
+                  "role"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "requiredMatchupIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "evidenceId",
+            "rounds",
+            "requiredMatchupIds"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "postseasonByes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "managerId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "roundId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidenceId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "managerId",
+          "roundId",
+          "evidenceId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "podium": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "champion": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "managerId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "teamName": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sourceManagerName": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "evidenceId": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "managerId",
+                    "evidenceId"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "runnerUp": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "managerId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "teamName": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sourceManagerName": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "evidenceId": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "managerId",
+                    "evidenceId"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "thirdPlace": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "managerId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "teamName": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sourceManagerName": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "evidenceId": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "managerId",
+                    "evidenceId"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "postseasonResults": {
+      "type": "object",
+      "properties": {
+        "verified": {
+          "type": "boolean"
+        },
+        "evidenceId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "placements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "managerId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "place": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "evidenceId": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "managerId",
+              "place",
+              "evidenceId"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "verified",
+        "evidenceId",
+        "placements"
+      ],
+      "additionalProperties": false
+    },
+    "evidence": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "sourceType": {
+            "enum": [
+              "file",
+              "manual",
+              "yahoo"
+            ]
+          },
+          "artifactRef": {
+            "type": "string",
+            "minLength": 1
+          },
+          "artifactSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "sourceRevision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "capturedAt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "assertions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              },
+              "required": [
+                "kind",
+                "digest"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          },
+          "approvedBy": {
+            "type": "string",
+            "minLength": 1
+          },
+          "approvedAt": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "sourceType",
+          "artifactRef",
+          "artifactSha256",
+          "sourceRevision",
+          "capturedAt",
+          "assertions"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "season",
+    "revision",
+    "source",
+    "seasonStatus",
+    "regularSeasonStartWeek",
+    "regularSeasonEndWeek",
+    "regularSeasonWeeks",
+    "completedThroughWeek",
+    "lifecycle",
+    "competition",
+    "scheduleEvidenceId",
+    "seasonTeams",
+    "matchups",
+    "standings",
+    "regularStandingsVerification",
+    "playoffQualification",
+    "postseasonPlan",
+    "postseasonByes",
+    "podium",
+    "postseasonResults",
+    "evidence"
+  ],
+  "additionalProperties": false
+}
