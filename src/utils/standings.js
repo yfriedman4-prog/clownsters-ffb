@@ -174,5 +174,5 @@ const opponentAllPlayWinPct =
     }
 
     return b.pointsFor - a.pointsFor
-  })
+  }).map(team=>seasonData.teamNames ? {...team,managerId:team.team,team:seasonData.teamNames[team.team]} : team)
 }
