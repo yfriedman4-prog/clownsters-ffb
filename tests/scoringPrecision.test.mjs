@@ -1,0 +1,18 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import {initialized,refresh,fixtureManagers} from './helpers/lifecycleFixtures.mjs'
+import {decimalSum,validateVersionedSeason} from '../src/utils/seasonContract.js'
+import {buildHistoryScopes} from '../src/utils/historyScopes.js'
+import {playedSeasonRows} from '../src/utils/historyIntegration.js'
+import {rankTeams} from '../src/utils/playoffs/ranking.js'
+import {getManagerProfile} from '../src/utils/managerAnalytics.js'
+import {buildRecordBook} from '../src/utils/recordAnalytics.js'
+import {migrationCandidate} from '../scripts/history/migrate-season.mjs'
+import {calculateStandings} from '../src/utils/standings.js'
+function fixture(){const s=initialized();for(const [i,g]of s.matchups.filter(g=>g.week===1).entries()){g.status='completed';g.home.score=[100.123,100.124][i];g.away.score=[90.001,90.002][i]}return refresh(s)}
+test('original precision reproduction orders distinct PF that display identically; careers retain raw totals',()=>{const s=fixture(),h={2027:s};validateVersionedSeason(s,{managerIds:fixtureManagers});const scopes=buildHistoryScopes(h,{managerIds:fixtureManagers}),rows=playedSeasonRows(scopes,2027),rank=rankTeams(rows);assert.equal(rows[0].pointsFor.toFixed(2),rows[2].pointsFor.toFixed(2));assert.equal(rank[0].managerId,'jeremy');assert.equal(rank[1].managerId,'max');assert.equal(getManagerProfile(h,'max',{scopes}).career.pointsFor,100.123);assert.equal(buildRecordBook(h,{scopes}).career.wins.find(r=>r.managerId==='max').pointsFor,100.123)})
+test('exact decimal accumulation is sequence-independent without epsilon ties, including signed/exponent inputs',()=>{assert.equal(decimalSum([.1,.2]),.3);assert.equal(decimalSum([.3,-.2,-.1]),0);assert.equal(decimalSum([1e-7,2e-7]),3e-7);assert.equal(decimalSum([100.123,90.001,1.234]),decimalSum([1.234,90.001,100.123]));const a=decimalSum([.1,.2]),b=decimalSum([.3]);const rows=rankTeams([{wins:1,pointsFor:a},{wins:1,pointsFor:b}]);assert.ok(rows.every(r=>r.seedMin===1&&r.seedMax===2));assert.throws(()=>decimalSum([Infinity]),/finite/)})
+test('higher precision multiple games and retroactive corrections reconcile validated aggregates',()=>{const s=fixture();s.matchups[2].status='completed';s.matchups[2].home.score=.123;s.matchups[2].away.score=.122;refresh(s);assert.equal(s.standings.find(r=>r.managerId==='max').pointsFor,100.246);validateVersionedSeason(s,{managerIds:fixtureManagers});s.matchups[0].home.score=100.124;refresh(s);validateVersionedSeason(s,{managerIds:fixtureManagers});assert.equal(s.standings.find(r=>r.managerId==='max').pointsFor,100.247)})
+test('Current Season preserves raw higher precision PF and true equal totals; 2025 keeps compatibility',()=>{const input={year:2026,weeks:2,teams:['a','b'],scores:{a:[.1,.2],b:[.2,.1]}},games={matchups:[{week:1,games:[['a','b']]},{week:2,games:[['a','b']]}]};const rows=calculateStandings(input,games);assert.ok(rows.every(r=>r.pointsFor===.3&&r.wins===1));const precise=calculateStandings({year:2026,weeks:1,teams:['a','b'],scores:{a:[100.124],b:[100.123]}},{matchups:[{week:1,games:[['a','b']]}]});assert.equal(precise[0].pointsFor,100.124)})
+test('canonical migration preserves every source score and original standings PF without rounding',()=>{const s=JSON.parse(fs.readFileSync('src/data/history/seasons/2026.json')),candidate=migrationCandidate();assert.deepEqual(candidate.matchups.map(g=>[g.home.score,g.away.score]),s.matchups.map(g=>[g.home.score,g.away.score]));for(const r of s.standings)assert.equal(candidate.standings.find(t=>t.managerId===r.managerId).pointsFor,r.pointsFor)})

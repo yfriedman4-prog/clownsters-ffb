@@ -1,4 +1,7 @@
+import {decimalSum} from './decimal.js'
 export function calculateStandings(seasonData, matchupData) {
+  const precise=seasonData.year===2026
+  const add=(a,b)=>precise?decimalSum([a,b]):a+b
   const standings = {}
 
   seasonData.teams.forEach((team) => {
@@ -23,11 +26,11 @@ export function calculateStandings(seasonData, matchupData) {
       const scoreA = seasonData.scores[teamA][weekIndex]
       const scoreB = seasonData.scores[teamB][weekIndex]
 
-      standings[teamA].pointsFor += scoreA
-      standings[teamA].pointsAgainst += scoreB
+      standings[teamA].pointsFor = add(standings[teamA].pointsFor,scoreA)
+      standings[teamA].pointsAgainst = add(standings[teamA].pointsAgainst,scoreB)
 
-      standings[teamB].pointsFor += scoreB
-      standings[teamB].pointsAgainst += scoreA
+      standings[teamB].pointsFor = add(standings[teamB].pointsFor,scoreB)
+      standings[teamB].pointsAgainst = add(standings[teamB].pointsAgainst,scoreA)
 
       if (scoreA > scoreB) {
         standings[teamA].wins += 1
@@ -96,8 +99,8 @@ export function calculateStandings(seasonData, matchupData) {
       ...team,
       gamesPlayed,
 
-      pointsFor: Number(team.pointsFor.toFixed(2)),
-      pointsAgainst: Number(team.pointsAgainst.toFixed(2)),
+      pointsFor: precise?team.pointsFor:Number(team.pointsFor.toFixed(2)),
+      pointsAgainst: precise?team.pointsAgainst:Number(team.pointsAgainst.toFixed(2)),
 
       averagePF: Number(averagePF.toFixed(2)),
       averagePA: Number(averagePA.toFixed(2)),

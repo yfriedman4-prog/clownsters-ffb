@@ -1,3 +1,4 @@
+import {decimalSum} from './decimal.js'
 import { embeddedH2HSeasons, playedSeasonRows } from './historyIntegration.js'
 import { eligibleForPostseasonAchievement, getPlayoffQualification } from './historyScopes.js'
 
@@ -18,7 +19,7 @@ function getTeamTies(season, team) {
   ).length
 }
 
-export function buildSeasonRecordRows(historicalSeasons) {
+export function buildSeasonRecordRows(historicalSeasons, preservePrecision=false) {
   return Object.values(historicalSeasons)
     .sort((a, b) => a.season - b.season)
     .flatMap((season) =>
@@ -50,10 +51,8 @@ export function buildSeasonRecordRows(historicalSeasons) {
                 )
               : 0,
 
-          pointsFor: Number(team.pointsFor.toFixed(2)),
-          pointsAgainst: Number(
-            team.pointsAgainst.toFixed(2)
-          ),
+          pointsFor: preservePrecision?team.pointsFor:Number(team.pointsFor.toFixed(2)),
+          pointsAgainst: preservePrecision?team.pointsAgainst:Number(team.pointsAgainst.toFixed(2)),
 
           pointsPerGame:
             games > 0
@@ -291,11 +290,9 @@ function buildCareerRows(
       ...manager,
 
       podiums,
-      ...(integrated ? {pointsAgainst: Number(manager.pointsAgainst.toFixed(2))} : {}),
+      ...(integrated ? {pointsAgainst: decimalSum(seasonRows.filter(r=>r.managerId===manager.managerId).map(r=>r.pointsAgainst))} : {}),
 
-      pointsFor: Number(
-        manager.pointsFor.toFixed(2)
-      ),
+      pointsFor: integrated?decimalSum(seasonRows.filter(r=>r.managerId===manager.managerId).map(r=>r.pointsFor)):Number(manager.pointsFor.toFixed(2)),
 
       winPercentage:
         manager.games > 0
@@ -380,11 +377,11 @@ export function buildRecordBook(historicalSeasons, {scopes, startSeason = -Infin
   const regularSeasons = scopes
     ? Object.fromEntries(Object.entries(gameSeasons).filter(([year]) => scopes.completedRegularSeasons[year]).map(([year,s]) => [year, scopes.lifecycles[year].legacy ? s : {...s, standings: playedSeasonRows(scopes, year)}]))
     : historicalSeasons
-  const seasonRows = buildSeasonRecordRows(regularSeasons)
+  const seasonRows = scopes?Object.entries(regularSeasons).flatMap(([y,s])=>buildSeasonRecordRows({[y]:s},!scopes.lifecycles[y].legacy)):buildSeasonRecordRows(regularSeasons)
   const careerSeasonRows = scopes
     ? Object.entries(gameSeasons).flatMap(([year,s]) => scopes.lifecycles[year].legacy
       ? buildSeasonRecordRows({[year]:s})
-      : buildSeasonRecordRows({[year]:{...s, standings:playedSeasonRows(scopes, year)}}).map(row => ({...row,completedSeason:scopes.lifecycles[year].leagueSeasonComplete})))
+      : buildSeasonRecordRows({[year]:{...s, standings:playedSeasonRows(scopes, year)}},true).map(row => ({...row,completedSeason:scopes.lifecycles[year].leagueSeasonComplete})))
     : seasonRows
   const gameRows = buildGameRecordRows(gameSeasons)
   const careerRows = buildCareerRows(careerSeasonRows, gameSeasons, scopes)

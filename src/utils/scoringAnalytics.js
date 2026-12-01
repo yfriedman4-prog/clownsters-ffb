@@ -1,3 +1,4 @@
+import {decimalSum} from './decimal.js'
 import { embeddedH2HSeasons } from './historyIntegration.js'
 
 // Reuse the unified completed-game projection; unscoped callers retain legacy behavior.
@@ -33,7 +34,7 @@ export function buildScoringTrends(historicalSeasons, startYear, endYear, {scope
         for (const side of [game.home, game.away]) {
           if (!side?.managerId || !Number.isFinite(side.score)) continue
           const previous = totals.get(side.managerId) ?? { points: 0, games: 0 }
-          totals.set(side.managerId, { points: previous.points + side.score, games: previous.games + 1 })
+          totals.set(side.managerId, { points: scopes && !scopes.lifecycles[season.season].legacy ? decimalSum([previous.points,side.score]) : previous.points + side.score, games: previous.games + 1 })
         }
       }
       const all = [...totals.values()]

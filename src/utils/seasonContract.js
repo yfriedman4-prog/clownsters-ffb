@@ -1,3 +1,5 @@
+import {decimalSum} from './decimal.js'
+export {decimalSum} from './decimal.js'
 import Ajv from 'ajv'
 import { sha256 } from '@noble/hashes/sha2.js'
 import schema from '../config/seasonContract.schema.json' with {type:'json'}
@@ -25,8 +27,6 @@ export function requireEvidence(s,id,kind,facts) {
  return e
 }
 // Sum source decimals without imposing an official rounding/score-precision rule.
-function decimalParts(n) { const [mantissa,exp='0']=String(n).toLowerCase().split('e'),[whole,fraction='']=mantissa.split('.');return [BigInt(whole+fraction),fraction.length-Number(exp)] }
-export function decimalSum(values) { if(!values.length)return 0;const parts=values.map(decimalParts),scale=Math.max(0,...parts.map(([,p])=>p));return Number(parts.reduce((n,[v,p])=>n+v*10n**BigInt(scale-p),0n))/10**scale }
 export function regularObservations(s) {
  const rows=new Map(s.seasonTeams.map(t=>[t.managerId,{managerId:t.managerId,wins:0,losses:0,ties:0,games:0,pf:[],pa:[]}]))
  const completed=s.matchups.filter(g=>g.week<=s.regularSeasonEndWeek&&g.status==='completed')
