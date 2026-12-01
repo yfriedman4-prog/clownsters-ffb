@@ -141,3 +141,14 @@ precision. Arbitrary-precision totals/decimal strings require a future contract;
 this correction does not introduce one. Rates, charts and modeled random draws
 remain presentation/approximate calculations, not authoritative PF equality.
 Legacy completed-output conventions are frozen; active source totals are exact.
+
+Phase 7A.3 approvals, audit records and migration identity v2 bind the effective
+live playoff configuration (deterministic literal values and source-byte hash).
+The supported dependency closure is the standalone rules module; new imports or
+computed configuration are rejected pending an explicit dependency-binding
+extension. Registry hashes remain separately bound. Configuration is verified at
+planning, apply, rollback/replay and publication boundaries; old unbound records
+cannot authorize rollback/replay. Offline exclusion of readers/config editors is
+an operator obligation, not enforced by the importer lock. Checks protect the
+reviewed source used by fresh app builds, not already running cached bundles.
+No live file is replaced with an archive, and no new league rules are inferred.

@@ -1,3 +1,4 @@
+import {readLiveConfiguration} from './live-configuration.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import {spawnSync} from 'node:child_process'
@@ -10,9 +11,10 @@ export function migrationCandidate(root=process.cwd(),archiveRoot){
  if(s?.schemaVersion!=null||s?.seasonStatus!=='in_progress'||s.podium!=null)throw new Error('Migration preview requires the existing unversioned active 2026 snapshot, without podium results')
  const commit=spawnSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}),date=spawnSync('git',['-C',root,'show','-s','--format=%cI','HEAD'],{encoding:'utf8'})
  if(commit.status||date.status)throw new Error('Cannot establish existing canonical Git provenance')
+ const rules=readLiveConfiguration(root).rules
  const sourceRevision=`git:${commit.stdout.trim()}`,capturedAt=new Date(date.stdout.trim()).toISOString()
  s.schemaVersion=2;s.revision=1;s.lifecycle={phase:'regular_season',regularSeasonComplete:false,leagueSeasonComplete:false,regularSeasonEvidenceId:null,postseasonEvidenceId:null,finalizationEvidenceId:null}
- s.competition={teamCount:12,playoffBerths:6,byeSeeds:[1,2],divisions:false,playoffWeeks:[15,16,17],standingsOrder:['wins','pointsFor'],configurationEvidenceId:'verified-2026-config',unresolvedRules:['Exact-PF tiebreaker','Matchup tie treatment','Official score precision and rounding','Playoff reseeding','Third-place requirements'],placementPolicy:{thirdPlace:'unresolved'}}
+ s.competition={teamCount:rules.teams,playoffBerths:rules.berths,byeSeeds:Array.from({length:rules.byes},(_,i)=>i+1),divisions:rules.divisions,playoffWeeks:rules.playoffWeeks,standingsOrder:rules.ranking,configurationEvidenceId:'verified-2026-config',unresolvedRules:['Exact-PF tiebreaker','Matchup tie treatment','Official score precision and rounding','Playoff reseeding','Third-place requirements'],placementPolicy:{thirdPlace:'unresolved'}}
  s.scheduleEvidenceId='canonical-schedule';s.regularStandingsVerification={verified:false,evidenceId:null,unresolvedGroups:[]};s.playoffQualification={};s.postseasonPlan=null;s.postseasonByes=[];s.postseasonResults={verified:false,evidenceId:null,placements:[]};s.evidence={}
  const evidence=(id,file)=>{
   const bytes=fs.readFileSync(path.join(root,file));let artifactRef=file

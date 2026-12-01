@@ -216,3 +216,35 @@ unrepresentable final totals reject instead of rounding. Keep canonical files
 unchanged and use reviewed corrections only with supported values. The Vite raw
 history-JSON pre-transform enforces the same boundary for dev/build imports.
 This application limit is not evidence of Yahoo's official scoring precision.
+
+### Phase 7A.3 effective configuration binding
+
+Every preview/review now includes configurationIdentity and the deterministic
+configuration snapshot (effective values plus SHA-256 of src/config/playoffs2026.js).
+Migration identity v2 also binds configurationIdentity; registry hashes remain
+separately mandatory approval fields. The current live dependency closure is one
+standalone data-only `export const playoffRules = Object.freeze({...})` module.
+The importer parses its literal values without executing JS. Imports, reexports,
+computed values, prototype keys or other dependencies reject explicitly; future
+module dependencies require a separately supported binding extension, not silent
+omission. Candidate 2026 rules must agree with both this live source and the
+already verified 2026 contract. A fresh review can accept valid formatting/comment
+changes; it cannot authorize an unsupported league-rule change by itself.
+
+The live snapshot is re-read before apply, under the writer lock, immediately
+before/after each rename, and before journal cleanup. Rollback and replay require
+the original configuration binding too. Old records without such a binding remain
+historical evidence but cannot authorize new reverse/replay operations. No live
+configuration is overwritten with archived configuration. Any drift rejects;
+restore the actual reviewed source offline or regenerate/inspect a fresh preview
+and obtain a fresh approval. Never edit an approval hash to match new source.
+
+Offline maintenance MUST stop app/Vite/worker readers, configuration editors and
+all noncooperating writers. The lock excludes cooperating importer writers only;
+it is not an OS-wide lock on config files or proof that readers are stopped.
+Source checks detect observed drift, not all transient ABA changes by arbitrary
+processes. An existing built bundle or module cache must be restarted/rebuilt from
+the reviewed source; no claim of remote-process introspection is made. A detected
+in-process drift rolls back canonical/audit writes without touching the changed
+config. Explicit crash recovery refuses mismatched live configuration; restore
+reviewed config offline first, then run the documented --recover --apply command.
