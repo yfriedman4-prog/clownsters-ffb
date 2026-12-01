@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import React from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
-import {loadHistory} from './helpers/historyBaseline.mjs'
+import {loadWeek10History as loadHistory} from './helpers/historyBaseline.mjs'
 import {buildHistoryScopes} from '../src/utils/historyScopes.js'
 import {embeddedH2HSeasons} from '../src/utils/historyIntegration.js'
 

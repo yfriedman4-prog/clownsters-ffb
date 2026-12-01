@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import {loadHistory} from './helpers/historyBaseline.mjs'
+import {loadWeek10History as loadHistory} from './helpers/historyBaseline.mjs'
 import {buildHistoryScopes} from '../src/utils/historyScopes.js'
 import {buildRecordBook} from '../src/utils/recordAnalytics.js'
 import {aggregateHistory} from '../src/utils/historyAnalytics.js'

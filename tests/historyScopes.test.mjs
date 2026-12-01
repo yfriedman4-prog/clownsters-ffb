@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import {loadHistory} from './helpers/historyBaseline.mjs'
+import {loadWeek10History as loadHistory} from './helpers/historyBaseline.mjs'
 import {buildHistoryScopes,LEGACY_COMPLETED_SEASONS,eligibleForCompletedRegularStatistics,eligibleForPostseasonAchievement,getPlayoffQualification,getParticipation,meetsMinimumSeasonThreshold} from '../src/utils/historyScopes.js'
 const history=loadHistory(),managerIds=JSON.parse(fs.readFileSync('src/data/history/managers.json')).managers.map(m=>m.id)
 const scopes=(h=history,options={})=>buildHistoryScopes(h,{managerIds,...options})

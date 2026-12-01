@@ -47,3 +47,5 @@ export function captureHistoryBaseline(all=loadHistory()) {
     validated2025:{standings,podium:s.podium,gameCount:games.length,gameDigest:digest(games),legacyDashboardStandings:calculateStandings(legacySeasonData,legacyMatchupData)},
   }
 }
+
+export function loadWeek10History(){return {...loadHistory(),2026:JSON.parse(fs.readFileSync(new URL('../fixtures/2026-week10.json',import.meta.url)))}}
