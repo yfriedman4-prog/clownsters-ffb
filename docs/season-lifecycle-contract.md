@@ -74,3 +74,10 @@ configuration/provenance archives remain available after rollback. Combined
 canonical/audit publication is journaled but not multi-file atomic; interrupted
 rollback recovery restores the pre-rollback migrated state. See the runbook for
 exact dry-run, review, apply and recovery commands and integrity limitations.
+
+Identical migration replay requires the full reviewed candidate and current bytes
+to match the last durable migration record. It performs no publication/revision
+change. Any later revision invalidates replay. After exact rollback, separately
+reviewed reapplication creates a new audit transaction at v2 revision 1, retaining
+all earlier records; migration identity remains a deterministic byte-pair identity,
+not a substitute for the current audit head or authorization.

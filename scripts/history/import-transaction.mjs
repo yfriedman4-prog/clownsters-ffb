@@ -24,13 +24,14 @@ export function verifyArtifacts(s,artifactsRoot) {
  }
 }
 const semantic=s=>{if(!s)return null;const {revision:ignoredRevision,evidence:ignoredEvidence,...facts}=s;void ignoredRevision;void ignoredEvidence;return digest(facts)}
-export function assertTransition(before,after,{operation,reason}={}) {
+export function assertTransition(before,after,{operation,reason,migrationReplay=false}={}) {
  const actions=['initialize','import_results','migrate','certify_regular','start_postseason','finalize','amend_finalized']
  if(!actions.includes(operation))fail(`unsupported operation ${operation}`)
  if(!before){if(operation!=='initialize'||after.schemaVersion!==2||after.lifecycle.phase!=='regular_season'||after.matchups.some(g=>g.status==='completed')||after.revision!==1)fail('initialization requires a new v2 season with zero completed games and revision 1');return}
  if(before.season!==after.season)fail('operation cannot change season identity')
  if(operation==='initialize')fail('season already exists; initialize cannot overwrite it')
  if(operation==='migrate'){
+  if(migrationReplay&&before.schemaVersion===2&&canonicalString(before)===canonicalString(after))return
   if(before.schemaVersion!=null||after.schemaVersion!==2||before.season!==2026||after.revision!==1||after.lifecycle.phase!=='regular_season')fail('migration supports only the existing unversioned 2026 snapshot, without certification/finalization')
   if(canonicalString(before.seasonTeams)!==canonicalString(after.seasonTeams)||canonicalString(before.matchups.map(g=>({week:g.week,home:g.home,away:g.away})))!==canonicalString(after.matchups.map(g=>({week:g.week,home:g.home,away:g.away})))||before.completedThroughWeek!==after.completedThroughWeek)fail('migration changed identities, schedule, scores or completion information')
   for(const row of before.standings){const r=after.standings.find(t=>t.managerId===row.managerId);for(const [k,v]of Object.entries(row))if(canonicalString(v)!==canonicalString(r?.[k]))fail(`migration changed standing ${row.managerId}.${k}`)}
@@ -56,7 +57,8 @@ export function prepareImport(root,candidate,{operation='import_results',reason,
  for(const manager of original.registry.managers)if(canonicalString(registry.managers.find(m=>m.id===manager.id))!==canonicalString(manager))fail('existing manager mappings/aliases cannot change')
  if(new Set(registry.managers.map(m=>m.id)).size!==registry.managers.length||registry.managers.some(m=>!m.id||!m.displayName||!Array.isArray(m.aliases)))fail('invalid registry additions')
  if(registryCandidate&&operation!=='initialize')fail('registry additions are only supported with reviewed initialization')
- assertTransition(before,next,{operation,reason})
+ const replayRecord=operation==='migrate'&&before?.schemaVersion===2?verifiedMigrationReplay(root,next):null
+ assertTransition(before,next,{operation,reason,migrationReplay:Boolean(replayRecord)})
  const managerIds=registry.managers.map(m=>m.id)
  const report=validateSeasonData(next,{managerIds})
  buildHistoryScopes({...original.history,[next.season]:next},{managerIds})
@@ -68,7 +70,7 @@ export function prepareImport(root,candidate,{operation='import_results',reason,
  const files=[{file,before:previousBytes,after:replay?previousBytes:seasonBytes(actual)}]
  if(registryCandidate)files.unshift({file:'src/data/history/managers.json',before:fs.readFileSync(path.join(root,'src/data/history/managers.json'),'utf8'),after:seasonBytes(registry)})
  const audit=auditState(root,actual.season)
- return {auditHead:audit.head,auditCount:audit.records.length,migrationId:operation==='migrate'?migrationIdentity(actual.season,fileHash(previousBytes),fileHash(files.at(-1).after)):null,operation,reason:reason??null,season:actual.season,expectedRevision:before?.revision??null,baseSha256:previousBytes==null?null:fileHash(previousBytes),candidateSha256:fileHash(files.at(-1).after),noop:files.every(f=>f.before===f.after),corrections:changes,report,beforeReport:before?validateSeasonData(before,{managerIds}):null,files,registryBaseSha256:fileHash(fs.readFileSync(path.join(root,'src/data/history/managers.json'))),registryCandidateSha256:registryCandidate?fileHash(seasonBytes(registry)):null,artifactsRoot,root}
+ return {auditHead:audit.head,auditCount:audit.records.length,migrationId:replayRecord?.migrationId??(operation==='migrate'?migrationIdentity(actual.season,fileHash(previousBytes),fileHash(files.at(-1).after)):null),operation,reason:reason??null,season:actual.season,expectedRevision:before?.revision??null,baseSha256:previousBytes==null?null:fileHash(previousBytes),candidateSha256:fileHash(files.at(-1).after),noop:files.every(f=>f.before===f.after),corrections:changes,report,beforeReport:before?validateSeasonData(before,{managerIds}):null,files,registryBaseSha256:fileHash(fs.readFileSync(path.join(root,'src/data/history/managers.json'))),registryCandidateSha256:registryCandidate?fileHash(seasonBytes(registry)):null,artifactsRoot,root}
 }
 export function writeImportPreview(plan,out) {
  out=path.resolve(out);if(out===path.join(plan.root,'src')||out.startsWith(`${path.join(plan.root,'src')}${path.sep}`))fail('Review artifacts must be outside src; preview files must never enter the application data glob')
@@ -117,7 +119,7 @@ export function applyImport(plan,review,{fault}={}) {
   if(fileHash(fs.readFileSync(path.join(plan.root,'src/data/history/managers.json')))!==plan.registryBaseSha256)fail('stale registry snapshot')
   for(const f of plan.files){const file=path.join(plan.root,f.file),current=fs.existsSync(file)?fs.readFileSync(file,'utf8'):null;if(current!==f.before)fail(`stale canonical snapshot: ${f.file}`)}
   const candidate=JSON.parse(plan.files.at(-1).after),registry=JSON.parse(plan.files.find(f=>f.file.endsWith('managers.json'))?.after??fs.readFileSync(path.join(plan.root,'src/data/history/managers.json'),'utf8'))
-  const current=readRepository(plan.root);const audit=auditState(plan.root,plan.season);if(audit.head!==plan.auditHead||audit.records.length!==plan.auditCount)fail('stale publication audit head');if(plan.operation==='rollback_migration'){const checked=prepareRollback(plan.root,{migrationId:plan.migrationId,expectedRevision:plan.expectedRevision,currentSha256:plan.migratedSha256});if(checked.candidateSha256!==plan.candidateSha256||checked.auditHead!==plan.auditHead)fail('rollback plan changed')}else assertTransition(current.history[candidate.season],candidate,{operation:plan.operation,reason:plan.reason});for(const manager of current.registry.managers)if(canonicalString(registry.managers.find(m=>m.id===manager.id))!==canonicalString(manager))fail('review cannot change existing identities');
+  const current=readRepository(plan.root);const audit=auditState(plan.root,plan.season);if(audit.head!==plan.auditHead||audit.records.length!==plan.auditCount)fail('stale publication audit head');if(plan.operation==='rollback_migration'){const checked=prepareRollback(plan.root,{migrationId:plan.migrationId,expectedRevision:plan.expectedRevision,currentSha256:plan.migratedSha256});if(checked.candidateSha256!==plan.candidateSha256||checked.auditHead!==plan.auditHead)fail('rollback plan changed')}else assertTransition(current.history[candidate.season],candidate,{operation:plan.operation,reason:plan.reason,migrationReplay:plan.operation==='migrate'&&current.history[candidate.season]?.schemaVersion===2?Boolean(verifiedMigrationReplay(plan.root,candidate)):false});for(const manager of current.registry.managers)if(canonicalString(registry.managers.find(m=>m.id===manager.id))!==canonicalString(manager))fail('review cannot change existing identities');
   validateVersionedOrCompatibility(candidate,registry.managers.map(m=>m.id));verifyArtifacts(candidate,plan.artifactsRoot)
   const all=readRepository(plan.root).history;buildHistoryScopes({...all,[candidate.season]:candidate},{managerIds:registry.managers.map(m=>m.id)})
   if(!changed.length)return {applied:false,noop:true}
@@ -151,4 +153,11 @@ export function prepareRollback(root,{migrationId,expectedRevision,currentSha256
  const restored=JSON.parse(migration.before),managerIds=original.managerIds
  const report=validateSeasonData(restored,{managerIds});buildHistoryScopes({...original.history,[season]:restored},{managerIds})
  return {migratedSha256:migration.afterHash,operation:'rollback_migration',season,reason:'Restore verified pre-migration snapshot',expectedRevision,baseSha256:fileHash(currentBytes),candidateSha256:migration.beforeHash,registryBaseSha256:migration.registryHash,registryCandidateSha256:null,noop:replay,corrections:[],report,beforeReport:validateSeasonData(original.history[season],{managerIds}),files:[{file:'src/data/history/seasons/2026.json',before:currentBytes,after:migration.before}],root,artifactsRoot:root,auditHead:audit.head,auditCount:audit.records.length,migrationId}
+}
+
+function verifiedMigrationReplay(root,candidate){
+ const audit=auditState(root,candidate.season),last=audit.records.at(-1),targetHash=fileHash(seasonBytes(candidate))
+ const current=fs.readFileSync(path.join(root,`src/data/history/seasons/${candidate.season}.json`),'utf8')
+ if(!last||last.operation!=='migrate'||last.afterHash!==targetHash||fileHash(current)!==last.afterHash)fail('stale or conflicting migration replay: verified migrated state no longer current')
+ return last
 }

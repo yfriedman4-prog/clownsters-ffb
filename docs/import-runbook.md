@@ -163,3 +163,20 @@ hashes and backups, restores the pre-rollback migrated snapshot, removes any
 partially published audit record, and retains prior history. Recovery is not a
 successful-publication rollback. In-process errors also recover from the journal.
 Pre-manifest abandoned staging still requires the documented inspection steps.
+
+### Identical migration replay
+
+Rerun the same reviewed `import-frb --operation migrate --candidate ...` command
+with a fresh preview/review. If the full candidate bytes match the latest durable
+migration record and current canonical bytes exactly, it returns a successful
+`noop:true`: no season write, revision increment, new source archive, provenance
+entry or publication record. Validation still checks the candidate/source bytes.
+A schema-v2 file without a matching latest migration record is not proof of a
+completed migration. Conflicting candidates, modified bytes and requests after
+any later revision reject. The audit head/review binding is rechecked under lock.
+
+After rollback, the restored unversioned snapshot can be migrated again, but this
+is a **new reviewed transaction**, not a no-op. It starts v2 revision 1 again,
+keeps the same deterministic migration identity for the same source/target
+bytes, and records a new parent-linked publication. The old review cannot be
+reused because the audit head changed. Prior migration/rollback records remain.
