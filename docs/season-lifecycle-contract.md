@@ -90,3 +90,25 @@ lifecycle evidence, not score changes. Contradictory/missing-authority evidence
 rejects, and finalized provenance changes require `amend_finalized` with reason.
 No evidence revision implicitly certifies/finalizes or grants podium eligibility.
 Any such later publication blocks an old migration replay or reverse migration.
+
+## Corrective regression scope
+
+Phase 7A.1 keeps the fixed Week 10 numeric fixtures and all 137 synchronized
+baseline tests. Higher-precision fixtures exercise provisional wins/PF ordering,
+exact equal totals, multi-game decimal accumulation, corrections, raw career
+PF/PA, synthetic migration and exact rollback. An isolated hypothetical final
+and amendment fixture tests rollback/replay invalidation; its placement policy
+and scores are synthetic assertions, not evidence about actual 2026 league rules.
+No real Week 13 results, actual qualification or postseason evidence are created.
+The unmigrated Week 12 solver/What-If outputs must remain exactly equal to the
+Phase 7A.0 production reference. Simulation scoring/draw/ranking math is unchanged.
+
+Publication records are durable local operational state, not a replacement for
+Git, external backups, operator authorization or authenticated source evidence.
+Carry `.season-import-audit` and reviewed archives into any workspace expected to
+perform rollback; without the original chain/snapshots reverse migration rejects.
+Keep review/command/recovery diagnostics for aborted attempts too. Successful
+migration and rollback records are never deleted by recovery; uncommitted records
+from an interrupted attempt are rolled back with its canonical write. No force
+route exists. Independent corrective audit and explicit approval remain required
+before canonical migration.
