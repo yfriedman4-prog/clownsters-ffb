@@ -7,7 +7,7 @@ const fail=m=>{throw new Error(`Live configuration: ${m}`)}
 // This application currently has one standalone literal rules module. Parse that
 // closed form, never evaluate arbitrary JS or silently ignore imports/dependencies.
 function literalRules(source){
- const lexer=/\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\])*"|'[^'\\\r\n]*'|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|[A-Za-z_$][\w$]*|[{}\[\]:,.();=]/y
+ const lexer=/\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\])*"|'[^'\\\r\n]*'|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|[A-Za-z_$][\w$]*|[{}[\]:,.();=]/y
  const tokens=[];let index=0
  while(index<source.length){lexer.lastIndex=index;const m=lexer.exec(source);if(!m)fail('unsupported rules syntax/dependency; require a standalone literal export');index=lexer.lastIndex;if(!/^\s|^\/\//.test(m[0])&&!m[0].startsWith('/*'))tokens.push(m[0])}
  const prefix=['export','const','playoffRules','=','Object','.','freeze','(']

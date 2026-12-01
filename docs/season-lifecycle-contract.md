@@ -162,3 +162,21 @@ and rollback use the same rule, as do imports and amendments. Lock/journal/backu
 and per-file temporary paths are reported separately as operational staging.
 Offline maintenance is an operator attestation and multiple renames are not an
 atomic transaction; process-exit recovery tests do not prove power-loss durability.
+
+## Independent reproduction and review limits
+
+The Phase 7A.2 collections [100,5e-15,5e-15] and [5e-15,5e-15,100]
+produce identical admitted PF/PA totals and unresolved equal-win seed ranges.
+Different admitted totals remain distinct, including 100.123 versus 100.124.
+Input admission is not closed under every possible sum: an otherwise valid score
+collection whose required final numeric total cannot be represented losslessly
+is explicitly unsupported for that operation. No intermediate total is projected
+merely to continue accumulation. The source JSON boundary, complete arithmetic
+boundary and model/presentation approximations are separate contracts.
+
+Corrective tests and isolated CLI rehearsals cover source rejection, reviewed
+precise imports/corrections/amendments, configuration drift, missing/false offline
+attestations and both committed-file interruption boundaries. They preserve the
+fixed Week 10 fixtures and complete Week 12 production forecast/What-If reference.
+These are implementation QA, not independent Phase 7A.4 approval or evidence of
+power-loss durability. Canonical migration requires later explicit authorization.

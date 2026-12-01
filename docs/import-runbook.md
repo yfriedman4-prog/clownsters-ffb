@@ -119,8 +119,9 @@ this directory with the source/review bundle; it is ignored by Git and never
 loaded by Vite. Hashes detect corruption, not an adversary who can replace all
 operator records. Review identity/source authority remains an operator duty.
 
-Migration identity is SHA-256 of canonical `{kind:'season-schema-migration-v1',
-season,beforeHash,afterHash}`. Preview reconciliation and review templates expose
+Current migration identity is SHA-256 of canonical `{kind:'season-schema-migration-v2',
+season,beforeHash,afterHash,configurationIdentity}`. Historical v1 byte-pair
+identities remain readable evidence but cannot authorize current replay/rollback. Preview reconciliation and review templates expose
 `migrationId` and `auditHead`; a completed review must bind both in addition to
 all existing fields. Old reviews missing these bindings reject. A new
 publication records its parent audit hash, exact snapshots and the review;
