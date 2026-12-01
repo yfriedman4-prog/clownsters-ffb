@@ -36,3 +36,15 @@ No new tiebreaker, matchup tie policy, reseeding, third-place requirement or off
 ## Release QA
 
 Run `node --test tests/*.test.mjs`, all19 `validate-season.mjs` invocations, changed-file lint and `npm run build`. Keep Week10 deterministic tests separate from actual canonical integration tests. Browser QA covers all History views ON/OFF, persistence, explicit ranges, weekly/final eligibility and Current Season/Playoffs/What-If at1920/1440/1366/768/390/320. Forecast at10000/seed202610, baseline and finn-over-yaakov Week13, must retain complete SHA256 `7d724eb87ba4d77dcfa50dc954f431b81a86ebb74b30d7bd5d11cb5e1aa0f778`. Canonical Week12 SHA256 remains `ab83aec5ca46bbc46793f8ca77a93d071606a9e5b77a427c139bb3e8ee4b505d`.
+
+## Completed release verification
+
+Production base:de9236b57c000c8db17a79b6df404783635c0857. All15 Phase1–5 commits were selectively incorporated. Fixed Week10 History expectations remain intact; five separate canonical integration tests validate the actual weekly dataset. The old runner-up-before-finalization assertion was corrected to match the approved rule, with additional positive/negative coverage for all three podium places.
+
+Results:124automated tests pass;19canonical validators pass; changed source/Node/browser lint passes; production build passes. Seven browser suites pass(activeHistory,activeHistoryRecords,activeHistoryScoring,currentSeasonRegression,playoffMatchupViews,playoffWhatIf,twoTierNavigation), supplemented at1920px for Playoffs/What-If. All six requested widths are covered, including ON/OFF, persistence, ranges, protected awards, reset/cancellation/stale results. No page/console errors or horizontal document overflow in passing runs. Desktop/mobile captures are retained outside production paths.
+
+Synthetic import rehearsals pass progression, ties, missing/conflicting results, renamed-team identity, reviewed corrections and replay, unsupported precision and safe bounds. An actual November17 FRB ZIP replay against the fixed Week10 source also passes(60completed/24future,PF=PA15862.98), without writing canonical data. No actual Week13 import was performed.
+
+Week12 remains unversioned:84scheduled/72completed/12future,144team-games,12full weeks,W–L–T72–72–0,PF=PA18958.18. OFF/ON meetings1401/1473;team-games2802/2946;Modern1308/1452. All18legacy seasons,212historical scoring performances,215postseason matches, manager mappings, frozen report,2025 data, playoff engine and package manifests are unchanged. Full baseline+forced forecast bytes retain the reference checksum above.
+
+Unrelated baseline diagnostics remain:18full-tree ESLint errors(12server,5App,1Midseason);27historical2025 comparison failures;existing bundle-size warning. Deferred lifecycle/migration findings remain with the preserved advanced branch; they are not claimed resolved by this release. No push, merge, canonical migration or deployment is part of this verification.

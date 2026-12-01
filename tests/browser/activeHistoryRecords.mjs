@@ -1,3 +1,6 @@
+import {activeSeason} from '../playoffFixtures.mjs'
+import {observations} from '../helpers/canonicalObservations.mjs'
+const observed=observations(activeSeason),yaakov=observed.rows.find(t=>t.managerId==='yaakov'),cutoff=activeSeason.completedThroughWeek
 /** Run against Vite; PLAYWRIGHT_MODULE may point to an external Playwright installation. */
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -19,15 +22,15 @@ try {
   await navigate('Managers');await p.getByRole('button',{name:'H2H Matrix',exact:true}).click()
   await toggle().check()
   const count=async()=>Number((await p.locator('.h2h-summary').textContent()).match(/[\d,]+/)[0].replaceAll(',',''))
-  assert.equal(await count(),baseline.h2hActiveInclusive.matchupCount)
-  assert.match(await p.locator('.history-inclusion-control').textContent(),/2026.*Through Week 10/)
+  assert.equal(await count(),baseline.h2hCompleted.matchupCount+observed.games.length)
+  assert.match(await p.locator('.history-inclusion-control').textContent(),new RegExp(`2026.*Through Week ${cutoff}`))
   await toggle().focus();await p.keyboard.press('Space');assert.equal(await count(),baseline.h2hCompleted.matchupCount)
   await p.reload();assert.equal(await toggle().isChecked(),false);assert.equal(await count(),baseline.h2hCompleted.matchupCount)
   await toggle().check()
   await p.getByRole('combobox',{name:'From',exact:true}).selectOption('2026')
-  assert.equal(await count(),60);await toggle().uncheck();assert.equal(await count(),0)
+  assert.equal(await count(),observed.games.length);await toggle().uncheck();assert.equal(await count(),0)
   assert.equal(await p.getByRole('combobox',{name:'From',exact:true}).inputValue(),'2026')
-  await toggle().check();assert.equal(await count(),60)
+  await toggle().check();assert.equal(await count(),observed.games.length)
   await p.getByRole('combobox',{name:'From',exact:true}).selectOption('2006')
   const focus=p.getByRole('combobox',{name:'Focus manager',exact:true});await focus.selectOption('yaakov');assert.equal(await p.locator('.h2h-table tbody tr').count(),1);await focus.selectOption('all')
   const scroll=p.locator('.h2h-scroll');assert.ok(await scroll.evaluate(el=>el.scrollWidth>el.clientWidth))
@@ -35,7 +38,7 @@ try {
   await noOverflow(`matrix ${width}`);await shot('matrix',width)
   await p.locator('.h2h-table tbody th button').filter({hasText:'Yaakov Friedman'}).click()
   assert.equal(await toggle().isChecked(),true)
-  const row=p.locator('.history-profile-season-row').filter({hasText:'2026'});assert.match(await row.textContent(),/144.43/)
+  const row=p.locator('.history-profile-season-row').filter({hasText:'2026'});assert.match(await row.textContent(),new RegExp((yaakov.pointsFor/yaakov.games).toFixed(2)))
   const rivalryButton=p.getByRole('button',{name:'View rivalry with Max Gordon',exact:true});await rivalryButton.click()
   await p.getByRole('heading',{name:'Yaakov Friedman vs. Max Gordon',exact:true}).waitFor()
   assert.equal(await toggle().isChecked(),true)
