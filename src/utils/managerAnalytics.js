@@ -1,3 +1,4 @@
+import {sumScores} from './scoringCents.js'
 import { playedSeasonRows } from './historyIntegration.js'
 const LEAGUE_ERAS = [
   {
@@ -126,10 +127,8 @@ function summarizeSeasons(seasons, integrated=false) {
     summary.runnerUps +
     summary.thirdPlaces
 
-  summary.pointsFor = Number(summary.pointsFor.toFixed(2))
-  summary.pointsAgainst = Number(
-    summary.pointsAgainst.toFixed(2)
-  )
+  summary.pointsFor = integrated?sumScores(seasons.map(s=>s.pointsFor)):Number(summary.pointsFor.toFixed(2))
+  summary.pointsAgainst = integrated?sumScores(seasons.map(s=>s.pointsAgainst)):Number(summary.pointsAgainst.toFixed(2))
 
   summary.pointsPerGame =
     summary.games > 0

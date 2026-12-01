@@ -1,3 +1,4 @@
+import {addScores,sumScores} from './scoringCents.js'
 import { embeddedH2HSeasons } from './historyIntegration.js'
 
 // Reuse the unified completed-game projection; unscoped callers retain legacy behavior.
@@ -25,17 +26,18 @@ export function scoringSeasonStatus(row) {
 export function buildScoringTrends(historicalSeasons, startYear, endYear, {scopes} = {}) {
   return scoringSeasons(historicalSeasons, startYear, endYear, scopes)
     .map((season) => {
+      const precise=scopes && !scopes.lifecycles[season.season].legacy
       const totals = new Map()
       for (const game of season.matchups ?? []) {
         if (game.week < season.regularSeasonStartWeek || game.week > season.regularSeasonEndWeek) continue
         for (const side of [game.home, game.away]) {
           if (!side?.managerId || !Number.isFinite(side.score)) continue
           const previous = totals.get(side.managerId) ?? { points: 0, games: 0 }
-          totals.set(side.managerId, { points: previous.points + side.score, games: previous.games + 1 })
+          totals.set(side.managerId, { points: precise?addScores(previous.points,side.score):previous.points + side.score, games: previous.games + 1 })
         }
       }
       const all = [...totals.values()]
-      const leaguePoints = all.reduce((sum, entry) => sum + entry.points, 0)
+      const leaguePoints = precise?sumScores(all.map(entry=>entry.points)):all.reduce((sum, entry) => sum + entry.points, 0)
       const leagueGames = all.reduce((sum, entry) => sum + entry.games, 0)
       if (scopes && !leagueGames) return null
       const leagueAverage = leagueGames ? leaguePoints / leagueGames : null

@@ -1,3 +1,4 @@
+import {sumScores} from './scoringCents.js'
 import { embeddedH2HSeasons, playedSeasonRows } from './historyIntegration.js'
 import { eligibleForPostseasonAchievement, getPlayoffQualification } from './historyScopes.js'
 
@@ -291,11 +292,9 @@ function buildCareerRows(
       ...manager,
 
       podiums,
-      ...(integrated ? {pointsAgainst: Number(manager.pointsAgainst.toFixed(2))} : {}),
+      ...(integrated ? {pointsAgainst: sumScores(seasonRows.filter(r=>r.managerId===manager.managerId).map(r=>r.pointsAgainst))} : {}),
 
-      pointsFor: Number(
-        manager.pointsFor.toFixed(2)
-      ),
+      pointsFor: integrated?sumScores(seasonRows.filter(r=>r.managerId===manager.managerId).map(r=>r.pointsFor)):Number(manager.pointsFor.toFixed(2)),
 
       winPercentage:
         manager.games > 0

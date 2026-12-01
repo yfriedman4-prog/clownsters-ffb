@@ -1,3 +1,4 @@
+import {addScores} from './scoringCents.js'
 import {eligibleForPostseasonAchievement,getPlayoffQualification} from './historyScopes.js'
 const rounded=(n,places=2)=>Number(n.toFixed(places))
 export function playedSeasonRows(scopes,year) {
@@ -6,7 +7,7 @@ export function playedSeasonRows(scopes,year) {
   const games=scopes.completedRegularSeasonMatchups.filter(g=>g.season===Number(year)),rows=new Map()
   for(const g of games)for(const [a,b]of[[g.home,g.away],[g.away,g.home]]){
     if(!rows.has(a.managerId))rows.set(a.managerId,{managerId:a.managerId,teamName:season.seasonTeams.find(t=>t.managerId===a.managerId)?.teamName??a.teamName,wins:0,losses:0,ties:0,pointsFor:0,pointsAgainst:0,games:0})
-    const r=rows.get(a.managerId);r.games++;r.wins+=Number(a.score>b.score);r.losses+=Number(a.score<b.score);r.ties+=Number(a.score===b.score);r.pointsFor+=a.score;r.pointsAgainst+=b.score
+    const r=rows.get(a.managerId);r.games++;r.wins+=Number(a.score>b.score);r.losses+=Number(a.score<b.score);r.ties+=Number(a.score===b.score);r.pointsFor=addScores(r.pointsFor,a.score);r.pointsAgainst=addScores(r.pointsAgainst,b.score)
   }
   const life=scopes.lifecycles[year]
   return [...rows.values()].map(r=>({...r,season:Number(year),pointsFor:rounded(r.pointsFor),pointsAgainst:rounded(r.pointsAgainst),pointsPerGame:rounded(r.pointsFor/r.games),winPercentage:rounded((r.wins+r.ties*.5)/r.games*100,1),inProgress:!life.leagueSeasonComplete,completedThroughWeek:season.completedThroughWeek,completedSeason:life.leagueSeasonComplete,qualification:getPlayoffQualification(scopes,year,r.managerId),madePlayoffs:life.leagueSeasonComplete&&getPlayoffQualification(scopes,year,r.managerId)!=='unknown'?getPlayoffQualification(scopes,year,r.managerId)==='qualified':null,finish:life.leagueSeasonComplete?['champion','runnerUp','thirdPlace'].findIndex(k=>eligibleForPostseasonAchievement(scopes,year,k)&&season.podium[k].managerId===r.managerId)+1||null:null}))
@@ -32,7 +33,8 @@ export function scopedAggregate(scopes,from,to,legacyAggregate) {
   for(const r of extra){
     if(!managers.has(r.managerId))managers.set(r.managerId,{managerId:r.managerId,seasons:0,wins:0,losses:0,ties:0,pointsFor:0,pointsAgainst:0,championships:0,runnerUps:0,thirdPlaces:0,playoffAppearances:0,completedSeasons:0,rateEligibleSeasons:0,playoffEligibleSeasons:0})
     const m=managers.get(r.managerId);m.seasons++;m.completedSeasons+=Number(r.completedSeason);m.rateEligibleSeasons+=Number(r.completedSeason)
-    for(const k of ['wins','losses','ties','pointsFor','pointsAgainst'])m[k]+=r[k]
+    for(const k of ['wins','losses','ties'])m[k]+=r[k]
+    for(const k of ['pointsFor','pointsAgainst'])m[k]=addScores(m[k],r[k])
     if(r.completedSeason && r.qualification!=='unknown'){m.playoffEligibleSeasons++;m.playoffAppearances+=Number(r.qualification==='qualified')}
     if(r.finish)m[['championships','runnerUps','thirdPlaces'][r.finish-1]]++
   }

@@ -1,3 +1,4 @@
+import {toCents} from './scoringCents.js'
 /** Unified validated selectors shared by League History consumers. */
 export const LEGACY_COMPLETED_SEASONS = Object.freeze([2006,2007,2008,2009,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025])
 const fail = message => { throw new Error(`History scope validation: ${message}`) }
@@ -92,6 +93,7 @@ export function buildHistoryScopes(history,{managerIds,includeCurrentSeason=true
       }
       const completion=gameCompletion(s,life,g,isRegular)
       if (completion==='completed' && ![g.home.score,g.away.score].every(Number.isFinite)) fail(`${s.season}: missing or nonfinite completed scores`)
+      if(completion==='completed')for(const side of [g.home,g.away]){try{toCents(side.score)}catch(error){fail(error.message)}}
       if (!isRegular && g.bracket!=null && !['championship','consolation','unknown'].includes(g.bracket)) fail(`${s.season}: unsupported bracket classification`)
       const match={...g,season:s.season,identity,completion,classification:isRegular?'regular_season':g.bracketVerified===true ? g.bracket??'unknown':'unknown'}
       if(completion==='unplayed') unplayed.push(match)
@@ -135,7 +137,7 @@ export function eligibleForCompletedRegularStatistics(scopes,year) {
 export function eligibleForPostseasonAchievement(scopes,year,place='champion') {
   if(!['champion','runnerUp','thirdPlace'].includes(place)) throw new Error('Unknown podium place')
   const s=scopes.allAvailableSeasons[year],life=scopes.lifecycles[year]
-  return Boolean(s?.podium?.[place]?.managerId && (life.legacy||s.postseasonResults?.verified===true) && (place!=='champion'||life.leagueSeasonComplete))
+  return Boolean(s?.podium?.[place]?.managerId && (life.legacy||s.postseasonResults?.verified===true) && life.leagueSeasonComplete)
 }
 export function getPlayoffQualification(scopes,year,managerId) {
   const evidence=scopes.allAvailableSeasons[year]?.playoffQualification?.[managerId]
