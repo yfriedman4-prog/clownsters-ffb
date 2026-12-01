@@ -1,3 +1,4 @@
+import {decimalNumber} from '../../src/utils/decimal.js'
 import {createHash} from 'node:crypto'
 import {LEGACY_COMPLETED_SEASONS} from '../../src/utils/historyScopes.js'
 import fs from 'node:fs'
@@ -18,7 +19,7 @@ export function parseCsv(text){
  const headers=records.shift();if(!headers?.length||headers.some(h=>!h)||new Set(headers).size!==headers.length)throw new Error('Missing/duplicate CSV headers')
  return records.map((r,i)=>{if(r.length!==headers.length)throw new Error(`CSV row ${i+2}: wrong field count`);return Object.fromEntries(headers.map((h,j)=>[h,r[j]]))})
 }
-function number(value,label,nullable=false){if(value==null||value.trim()===''){if(nullable)return null;throw new Error(`Missing ${label}; blank is not zero`)}const n=Number(value);if(!Number.isFinite(n))throw new Error(`Invalid ${label}`);return n}
+function number(value,label,nullable=false){if(value==null||value.trim()===''){if(nullable)return null;throw new Error(`Missing ${label}; blank is not zero`)}return decimalNumber(value,label)}
 export function frbCandidate({directory,base,registry,mappings=[],statuses={},throughWeek,partial=false}){
  const sourceArtifacts=[]
  const read=prefix=>{const files=fs.readdirSync(directory).filter(f=>f.startsWith(prefix)&&f.endsWith('.csv'));if(files.length!==1)throw new Error(`Expected exactly one ${prefix} CSV, found ${files.length}`);const file=path.resolve(directory,files[0]),bytes=fs.readFileSync(file);sourceArtifacts.push({file,sha256:createHash('sha256').update(bytes).digest('hex')});return parseCsv(bytes.toString('utf8'))}

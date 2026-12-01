@@ -1,7 +1,7 @@
 import {decimalSum} from './decimal.js'
 export function calculateStandings(seasonData, matchupData) {
   const precise=seasonData.year===2026
-  const add=(a,b)=>precise?decimalSum([a,b]):a+b
+  const samples=new Map(seasonData.teams.map(t=>[t,{pf:[],pa:[]}]))
   const standings = {}
 
   seasonData.teams.forEach((team) => {
@@ -26,11 +26,8 @@ export function calculateStandings(seasonData, matchupData) {
       const scoreA = seasonData.scores[teamA][weekIndex]
       const scoreB = seasonData.scores[teamB][weekIndex]
 
-      standings[teamA].pointsFor = add(standings[teamA].pointsFor,scoreA)
-      standings[teamA].pointsAgainst = add(standings[teamA].pointsAgainst,scoreB)
-
-      standings[teamB].pointsFor = add(standings[teamB].pointsFor,scoreB)
-      standings[teamB].pointsAgainst = add(standings[teamB].pointsAgainst,scoreA)
+      if(precise){samples.get(teamA).pf.push(scoreA);samples.get(teamA).pa.push(scoreB);samples.get(teamB).pf.push(scoreB);samples.get(teamB).pa.push(scoreA)}
+      else{standings[teamA].pointsFor+=scoreA;standings[teamA].pointsAgainst+=scoreB;standings[teamB].pointsFor+=scoreB;standings[teamB].pointsAgainst+=scoreA}
 
       if (scoreA > scoreB) {
         standings[teamA].wins += 1
@@ -70,6 +67,7 @@ export function calculateStandings(seasonData, matchupData) {
 
   // Calculate derived statistics
   const results = Object.values(standings).map((team) => {
+    if(precise){team.pointsFor=decimalSum(samples.get(team.team).pf);team.pointsAgainst=decimalSum(samples.get(team.team).pa)}
     const scores = seasonData.scores[team.team]
 
     const gamesPlayed = team.wins + team.losses + team.ties

@@ -204,3 +204,15 @@ assertions; appearances still require regular certification. Evidence updates
 alone do not change lifecycle flags, certify/finalize seasons or grant podiums.
 Every applied evidence revision retains the old and new bytes and review in the
 audit chain, and invalidates a prior migration's rollback/replay eligibility.
+
+### Phase 7A.3 precision admission
+
+Use parseNumericJSON for external JSON and decimalNumber for external CSV numeric
+tokens; native JSON.parse/Number at an ingress can already have lost information.
+The supported domain and 1024-character token limit are defined in the lifecycle
+contract. JSON/FRB inputs that cannot round-trip without changing decimal value
+reject before normalization. Complete source PF/PA sums are accumulated exactly;
+unrepresentable final totals reject instead of rounding. Keep canonical files
+unchanged and use reviewed corrections only with supported values. The Vite raw
+history-JSON pre-transform enforces the same boundary for dev/build imports.
+This application limit is not evidence of Yahoo's official scoring precision.

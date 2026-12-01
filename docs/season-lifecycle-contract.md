@@ -112,3 +112,32 @@ migration and rollback records are never deleted by recovery; uncommitted record
 from an interrupted attempt are rolled back with its canonical write. No force
 route exists. Independent corrective audit and explicit approval remain required
 before canonical migration.
+
+## Phase 7A.3 numeric admission contract (application, not league rules)
+
+Canonical numeric fields stay JSON numbers. Supported source decimal tokens must
+be finite and mathematically identical to the shortest base-ten representation
+of their Number value. Trailing zeros, signs and equivalent exponent spelling
+are normalized for that check. Raw JSON and FRB tokens are checked BEFORE Number
+conversion; a lossy literal such as 100.000000000000001, overflow/underflow or a
+non-decimal token rejects. Numeric tokens are limited to 1024 characters as a
+parser resource bound, not a scoring precision rule. Strings are not numbers.
+Vite's pre-transform validates raw historical JSON before its JSON loader; all
+lifecycle CLI reads use the same guard, including manifests and restored bytes.
+A caller supplying an already-created JS object supplies its canonical Number
+values; original tokens erased outside these entry points cannot be recovered.
+Such callers must use parseNumericJSON/decimalNumber at their source boundary.
+
+PF/PA accumulate complete score collections as scaled BigInt coefficient/scale
+values, with no intermediate Number conversion. A complete total is returned
+only if it too passes the exact decimal round-trip check; otherwise the operation
+rejects explicitly. This admission check is injective and order-preserving for
+accepted totals, so numeric comparisons cannot silently merge distinct accepted
+PFs or split equal totals. No epsilon or extra tiebreaker is used. The collection
+[100,5e-15,5e-15] in any order yields 100.00000000000001. An unrepresentable final
+subtotal such as [100,5e-15] rejects rather than rounding. Consumers requiring
+other unrepresentable aggregation ranges must handle rejection, not guess a
+precision. Arbitrary-precision totals/decimal strings require a future contract;
+this correction does not introduce one. Rates, charts and modeled random draws
+remain presentation/approximate calculations, not authoritative PF equality.
+Legacy completed-output conventions are frozen; active source totals are exact.

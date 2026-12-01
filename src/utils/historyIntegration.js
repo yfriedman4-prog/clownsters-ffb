@@ -30,14 +30,17 @@ export function scopedAggregate(scopes,from,to,legacyAggregate) {
   const extra=years.flatMap(y=>playedSeasonRows(scopes,y))
   if(!extra.length)return base // Exact completed-only compatibility, including object shape.
   const managers=new Map(base.managers.map(m=>[m.managerId,{...m,completedSeasons:m.seasons,rateEligibleSeasons:m.seasons,playoffEligibleSeasons:m.seasons}]))
+  const points=new Map([...managers].map(([id,m])=>[id,{pf:[m.pointsFor],pa:[m.pointsAgainst]}]))
   for(const r of extra){
     if(!managers.has(r.managerId))managers.set(r.managerId,{managerId:r.managerId,seasons:0,wins:0,losses:0,ties:0,pointsFor:0,pointsAgainst:0,championships:0,runnerUps:0,thirdPlaces:0,playoffAppearances:0,completedSeasons:0,rateEligibleSeasons:0,playoffEligibleSeasons:0})
     const m=managers.get(r.managerId);m.seasons++;m.completedSeasons+=Number(r.completedSeason);m.rateEligibleSeasons+=Number(r.completedSeason)
-    for(const k of ['wins','losses','ties','pointsFor','pointsAgainst'])m[k]=['pointsFor','pointsAgainst'].includes(k)?decimalSum([m[k],r[k]]):m[k]+r[k]
+    if(!points.has(r.managerId))points.set(r.managerId,{pf:[],pa:[]})
+    points.get(r.managerId).pf.push(r.pointsFor);points.get(r.managerId).pa.push(r.pointsAgainst)
+    for(const k of ['wins','losses','ties'])m[k]+=r[k]
     if(r.regularSeasonComplete && r.qualification!=='unknown'){m.playoffEligibleSeasons++;m.playoffAppearances+=Number(r.qualification==='qualified')}
     if(r.finish)m[['championships','runnerUps','thirdPlaces'][r.finish-1]]++
   }
-  const rows=[...managers.values()].map(m=>{const games=m.wins+m.losses+m.ties;return {...m,games,podiums:m.championships+m.runnerUps+m.thirdPlaces,pointsFor:m.pointsFor,pointsAgainst:m.pointsAgainst,pointsPerGame:games?rounded(m.pointsFor/games,1):0,winPercentage:games?rounded((m.wins+.5*m.ties)/games*100,1):0,playoffPercentage:m.playoffEligibleSeasons?rounded(m.playoffAppearances/m.playoffEligibleSeasons*100,1):0}})
+  const rows=[...managers.values()].map(m=>{m.pointsFor=decimalSum(points.get(m.managerId).pf);m.pointsAgainst=decimalSum(points.get(m.managerId).pa);const games=m.wins+m.losses+m.ties;return {...m,games,podiums:m.championships+m.runnerUps+m.thirdPlaces,pointsFor:m.pointsFor,pointsAgainst:m.pointsAgainst,pointsPerGame:games?rounded(m.pointsFor/games,1):0,winPercentage:games?rounded((m.wins+.5*m.ties)/games*100,1):0,playoffPercentage:m.playoffEligibleSeasons?rounded(m.playoffAppearances/m.playoffEligibleSeasons*100,1):0}})
   const completedCount=base.seasonCount+years.filter(y=>scopes.lifecycles[y].leagueSeasonComplete).length
   const minimum=Math.max(1,Math.min(3,completedCount))
   const leaders={}

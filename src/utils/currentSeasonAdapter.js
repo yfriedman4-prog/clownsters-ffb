@@ -1,3 +1,4 @@
+import {decimalSum} from './decimal.js'
 import {buildHistoryScopes} from './historyScopes.js'
 import {validateSeason} from './playoffs/seasonState.js'
 export function currentSeasonCompatibility(history,managerIds) {
@@ -17,6 +18,9 @@ export function currentSeasonCompatibility(history,managerIds) {
  for(let week=1;week<=14;week++){const games=projection.matchups.filter(g=>g.week===week),ids=games.flatMap(g=>[g.home.managerId,g.away.managerId]);if(games.length!==6||new Set(ids).size!==12||expected.some(id=>!ids.includes(id)))return unavailable(`Week ${week} schedule is unsupported by Current Season.`)}
  for(const g of projection.matchups)for(const side of[g.home,g.away]){const team=active.seasonTeams.find(t=>t.managerId===side.managerId);if(side.teamName!==team.teamName)return unavailable('Current Season requires consistent season team labels; canonical identity statistics remain in League History.')}
  let playoffReason=null
+ // Validate authoritative completed totals before passing Numbers into the
+ // unchanged approximate simulation model/legacy validator.
+ try{for(const team of active.seasonTeams){const pairs=regular.filter(g=>[g.home.managerId,g.away.managerId].includes(team.managerId)).map(g=>g.home.managerId===team.managerId?[g.home.score,g.away.score]:[g.away.score,g.home.score]);const row=active.standings.find(r=>r.managerId===team.managerId);if(!row||decimalSum(pairs.map(([a])=>a))!==row.pointsFor||decimalSum(pairs.map(([,b])=>b))!==row.pointsAgainst)throw new Error('Current Season standings do not reconcile with exact completed scores')}}catch(e){return unavailable(e.message)}
  try{validateSeason(projection)}catch(e){playoffReason=e.message}
  return {supported:true,season:projection,playoffSeason:playoffReason?null:projection,playoffReason}
 }

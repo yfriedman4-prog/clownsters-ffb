@@ -28,17 +28,21 @@ export function scoringSeasonStatus(row) {
 export function buildScoringTrends(historicalSeasons, startYear, endYear, {scopes} = {}) {
   return scoringSeasons(historicalSeasons, startYear, endYear, scopes)
     .map((season) => {
-      const totals = new Map()
+      const totals = new Map(),samples=new Map()
+      const precise=scopes && !scopes.lifecycles[season.season].legacy
       for (const game of season.matchups ?? []) {
         if (game.week < season.regularSeasonStartWeek || game.week > season.regularSeasonEndWeek) continue
         for (const side of [game.home, game.away]) {
           if (!side?.managerId || !Number.isFinite(side.score)) continue
           const previous = totals.get(side.managerId) ?? { points: 0, games: 0 }
-          totals.set(side.managerId, { points: scopes && !scopes.lifecycles[season.season].legacy ? decimalSum([previous.points,side.score]) : previous.points + side.score, games: previous.games + 1 })
+          if(!samples.has(side.managerId))samples.set(side.managerId,[])
+          samples.get(side.managerId).push(side.score)
+          totals.set(side.managerId, { points: precise?0:previous.points+side.score, games: previous.games + 1 })
         }
       }
+      if(precise)for(const [id,entry]of totals)entry.points=decimalSum(samples.get(id))
       const all = [...totals.values()]
-      const leaguePoints = all.reduce((sum, entry) => sum + entry.points, 0)
+      const leaguePoints = precise?decimalSum(all.map(t=>t.points)):all.reduce((sum, entry) => sum + entry.points, 0)
       const leagueGames = all.reduce((sum, entry) => sum + entry.games, 0)
       if (scopes && !leagueGames) return null
       const leagueAverage = leagueGames ? leaguePoints / leagueGames : null

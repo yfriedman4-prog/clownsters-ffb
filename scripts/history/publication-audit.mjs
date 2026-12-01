@@ -1,3 +1,4 @@
+import {parseNumericJSON} from '../../src/utils/decimal.js'
 import fs from 'node:fs'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
@@ -9,7 +10,7 @@ export function auditState(root,season){
  const directory=auditDirectory(root,season),records=[];let head=null
  if(fs.existsSync(directory))for(const file of fs.readdirSync(directory).sort()){
   if(!/^\d{6}-[a-f0-9]{64}\.json$/.test(file))throw new Error('Publication audit: unexpected record filename')
-  const record=JSON.parse(fs.readFileSync(path.join(directory,file),'utf8')),{id,...facts}=record
+  const record=parseNumericJSON(fs.readFileSync(path.join(directory,file),'utf8')),{id,...facts}=record
   if(id!==digest(facts)||file!==`${String(records.length+1).padStart(6,'0')}-${id}.json`||record.parent!==head||record.season!==season||record.sequence!==records.length+1||hash(record.after)!==record.afterHash||(record.before===null?record.beforeHash!==null:hash(record.before)!==record.beforeHash))throw new Error('Publication audit: corrupt record, snapshot or chain')
   if(record.operation==='migrate'&&record.migrationId!==migrationIdentity(season,record.beforeHash,record.afterHash))throw new Error('Publication audit: incorrect migration identity')
   records.push(record);head=id

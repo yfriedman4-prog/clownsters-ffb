@@ -1,0 +1,18 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import {decimalSum,decimalNumber,parseNumericJSON} from '../src/utils/decimal.js'
+import {calculateStandings} from '../src/utils/standings.js'
+import {rankTeams} from '../src/utils/playoffs/ranking.js'
+import {frbCandidate} from '../scripts/history/frb-candidate.mjs'
+import {repository} from './helpers/importFixtures.mjs'
+import {initialized} from './helpers/lifecycleFixtures.mjs'
+import config from '../vite.config.js'
+function standings(a,b){return calculateStandings({year:2026,weeks:a.length,teams:['A','B'],scores:{A:a,B:b}},{matchups:a.map((_,i)=>({week:i+1,games:[['A','B']]}))})}
+test('independent A reproduction: both 1-1-1 and exactly 100.00000000000001 PF, no false seed distinction',()=>{const rows=standings([100,5e-15,5e-15],[5e-15,5e-15,100]);for(const r of rows){assert.equal(r.wins,1);assert.equal(r.losses,1);assert.equal(r.ties,1);assert.equal(r.pointsFor,100.00000000000001);assert.equal(r.pointsAgainst,100.00000000000001)}assert.ok(rankTeams(rows).every(r=>r.seedMin===1&&r.seedMax===2))})
+test('complete accumulation is permutation invariant with no intermediate numeric projection',()=>{for(const a of [[100,5e-15,5e-15],[5e-15,100,5e-15],[5e-15,5e-15,100]])assert.equal(decimalSum(a),100.00000000000001);assert.equal(decimalSum([1e16,1,-1e16]),1);assert.equal(decimalSum([.1,.2]),.3);assert.throws(()=>decimalSum([100,5e-15]),/unsupported precision/);assert.throws(()=>decimalSum([Number.MAX_VALUE,Number.MAX_VALUE]),/finite/)})
+test('raw JSON tokens reject distinct literals that would collapse, including overflow and underflow',()=>{assert.deepEqual(JSON.parse('[100,100.000000000000001]'),[100,100]);for(const text of ['[100.000000000000001]','[9007199254740993]','[1e-324]','[1e309]'])assert.throws(()=>parseNumericJSON(text),/precision|finite/);assert.deepEqual(parseNumericJSON('[100.00000000000001,100.124,1e-7,1.00]'),[100.00000000000001,100.124,1e-7,1]);assert.deepEqual(parseNumericJSON('{"text":"100.000000000000001 \\"9","n":1}'),{text:'100.000000000000001 "9',n:1})})
+test('supported boundary and scientific tokens round-trip; unsupported syntax/length explicitly rejects',()=>{assert.equal(decimalNumber('9007199254740992'),9007199254740992);assert.equal(decimalNumber('5e-324'),Number.MIN_VALUE);assert.equal(decimalNumber('1.7976931348623157e308'),Number.MAX_VALUE);assert.equal(decimalNumber('+00100.12300'),100.123);assert.throws(()=>decimalNumber('1'+'.'+'0'.repeat(1024)),/length/);assert.throws(()=>decimalNumber('0x10'),/syntax/);const values=[5e-15,100.00000000000001,100.123,100.124];assert.deepEqual(parseNumericJSON(JSON.stringify(values)),values)})
+test('Vite pretransform rejects unsafe raw history JSON before its normal JSON loader',()=>{const plugin=config.plugins[0];assert.equal(plugin.enforce,'pre');assert.throws(()=>plugin.transform('{"score":100.000000000000001}','/tmp/src/data/history/seasons/2026.json'),/precision/);assert.equal(plugin.transform('{"score":100.123}','/tmp/src/data/history/seasons/2026.json'),null)})
+test('FRB rejects unsupported source decimal before numeric conversion or standing reconciliation',()=>{const root=repository();try{fs.writeFileSync(path.join(root,'data-import/FRB_matchups_fixture.csv'),'Season Year,Week Number,Home Owner,Home Team,Away Owner,Away Team,Home Score,Away Score\n2027,1,max,max,yaakov,yaakov,100.000000000000001,90\n');const registry=JSON.parse(fs.readFileSync(path.join(root,'src/data/history/managers.json')));assert.throws(()=>frbCandidate({directory:path.join(root,'data-import'),base:initialized(),registry,partial:true}),/Home Score.*unsupported precision/)}finally{fs.rmSync(root,{recursive:true,force:true})}})
