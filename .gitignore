@@ -33,3 +33,6 @@ clownsters-ffb.code-workspace
 .season-import.lock
 .season-import-transaction/
 *.season-import-tmp
+
+# Durable publication audit: retain/back up separately; never Vite data
+.season-import-audit/

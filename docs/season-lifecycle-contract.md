@@ -52,3 +52,25 @@ Verified nonlegacy playoff appearances require certified regular completion, not
 - Broad Current Season sparse-week/all-play/identity refactoring and new-year forecast configurations remain future work. No actual 2027 data, 2026 certification/finalization or canonical migration is applied here.
 
 See `import-runbook.md` for the reviewed command and recovery workflow. All 215 historical postseason rows remain unclassified without new evidence. The 2012 historical tie omission, legacy inferred qualification, equal-year era averages, validated 2025 implementation and unresolved league rules remain unchanged.
+
+## Precision and post-migration maintenance
+
+Nonlegacy PF/PA calculations retain the base-ten values represented by source
+JSON numbers. Decimal sums use scaled BigInt arithmetic and convert once at the
+numeric API boundary; no epsilon, assumed scoring precision or extra standings
+tiebreaker is used. Formatting/rate displays may round. Existing legacy output
+contracts stay frozen. JSON numbers still have JavaScript Number's finite range
+and significant-digit limits: precision already lost before ingestion cannot be
+reconstructed; arbitrary-precision source strings need a future schema version.
+
+Successful publications retain exact snapshots and reviewed hash-chain records
+outside canonical data. A deterministic migration identity binds both original
+and migrated bytes. Supported `rollback_migration` restores those original bytes
+only when the verified migration remains the last publication, the registry and
+current content match, and the original migrated revision/hash are supplied.
+Repeat rollback against its exact restored state is a no-op. Any later import,
+amendment or evidence revision blocks reverse migration. Records and external
+configuration/provenance archives remain available after rollback. Combined
+canonical/audit publication is journaled but not multi-file atomic; interrupted
+rollback recovery restores the pre-rollback migrated state. See the runbook for
+exact dry-run, review, apply and recovery commands and integrity limitations.

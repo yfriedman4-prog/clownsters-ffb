@@ -109,3 +109,57 @@ node scripts/history/validate-season.mjs --candidate /workspace/artifacts/phase6
 The migration command rejects `--apply`. Its candidate keeps existing IDs, names, schedule, scores (including unplayed zero placeholders), standings and cutoff. It adds explicit completion, independent lifecycle flags, reconciled ties/games and real archived snapshot/configuration provenance. Rank-zero source sentinels remain unverified; qualification, postseason classifications, regular certification and finalization are not fabricated. Evidence archives are immutable and outside publication targets, so later approved migration cannot destroy its own provenance.
 
 No actual canonical migration, certification, finalization or 2027 initialization is part of Phase 6B. Applying a reviewed migration later requires separate approval and the generic reviewed transaction route with operation migrate; do not mistake code availability for that approval.
+
+## Supported successful migration rollback (Phase 7A.1)
+
+Every successful publication now retains a hash-chained, append-only record under
+`.season-import-audit/SEASON/`. Records contain the exact before/after bytes,
+registry hash, review, revisions and deterministic migration identity. Back up
+this directory with the source/review bundle; it is ignored by Git and never
+loaded by Vite. Hashes detect corruption, not an adversary who can replace all
+operator records. Review identity/source authority remains an operator duty.
+
+Migration identity is SHA-256 of canonical `{kind:'season-schema-migration-v1',
+season,beforeHash,afterHash}`. Preview reconciliation and review templates expose
+`migrationId` and `auditHead`; a completed review must bind both in addition to
+all existing fields. Old reviews missing these bindings reject. A new
+publication records its parent audit hash, exact snapshots and the review;
+canonical and audit publication share the recovery journal. The season rename
+is atomic, but the combined canonical/audit file sequence is **not filesystem
+atomic**. Do not run consumers during migration/rollback maintenance.
+
+Only the first migrated state can roll back to its original unversioned schema.
+Use the identity and candidate SHA from that migration, and original migrated
+revision 1 (do not use the current revision after a subsequent import):
+
+```sh
+node scripts/history/rollback-migration.mjs --root /path/to/repo --migration-id MIGRATION_ID --expected-revision 1 --current-sha256 MIGRATED_SHA256 --out /tmp/rollback-review
+# Inspect candidate bytes, canonical.diff, reconciliation.json and source audit.
+# Copy review.template.json to a separate file and enter real approval metadata.
+node scripts/history/rollback-migration.mjs --root /path/to/repo --migration-id MIGRATION_ID --expected-revision 1 --current-sha256 MIGRATED_SHA256 --out /tmp/rollback-review --apply --review /tmp/approved-rollback.json
+```
+
+Placeholders intentionally do not execute. Dry-run returns `dryRun:true` and
+writes review artifacts only. Apply returns `applied:true`; exact original
+canonical bytes are restored, including formatting. A repeated rollback request
+against that exact restored state returns `noop:true`; it adds no revision or
+publication record. Incorrect identities, missing/corrupted records/snapshots,
+wrong expected revision/hash, changed registry/canonical bytes or **any** later
+published revision (including an import, amendment or evidence update) reject
+with exit 1. No force override exists. The audit head is checked again under the
+writer lock, so old reviews/plans cannot bypass a later transaction.
+
+External configuration and source provenance archives were never changed by
+migration: retain them, the original migration record and the new rollback
+record. They remain historical evidence, not active data; rollback deletes none
+of them. The only restored production file is the season snapshot. A stale
+migration/rollback must never erase later legitimate results. Such changes need
+a separately reviewed forward amendment/maintenance plan.
+
+Interrupted rollback uses the **same explicit recovery command** as interrupted
+import: `node scripts/history/import-frb.mjs --root /path/to/repo --recover --apply`.
+With the publisher stopped, recovery verifies all canonical/audit before/after
+hashes and backups, restores the pre-rollback migrated snapshot, removes any
+partially published audit record, and retains prior history. Recovery is not a
+successful-publication rollback. In-process errors also recover from the journal.
+Pre-manifest abandoned staging still requires the documented inspection steps.
