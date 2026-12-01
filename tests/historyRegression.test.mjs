@@ -1,9 +1,10 @@
+// Fixed Week 10 regression coverage; see canonicalHistory.test.mjs for live-data integration.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { captureHistoryBaseline,loadHistory } from './helpers/historyBaseline.mjs'
+import { captureHistoryBaseline,loadWeek10History as loadHistory } from './helpers/historyBaseline.mjs'
 const expected=JSON.parse(fs.readFileSync(new URL('./fixtures/history-baseline.json',import.meta.url)))
-const actual=JSON.parse(JSON.stringify(captureHistoryBaseline()))
+const actual=JSON.parse(JSON.stringify(captureHistoryBaseline(loadHistory())))
 for(const key of Object.keys(expected).filter(k=>k!=='metadata')) test(`historical production regression: ${key}`,()=>assert.deepEqual(actual[key],expected[key]))
 test('baseline fixture records 18 legacy seasons, 2025 validation and distinct H2H scopes',()=>{
  assert.equal(expected.metadata.legacyYears.length,18)

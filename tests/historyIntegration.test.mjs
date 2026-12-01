@@ -1,7 +1,8 @@
+// Fixed Week 10 regression coverage; see canonicalHistory.test.mjs for live-data integration.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import {loadHistory} from './helpers/historyBaseline.mjs'
+import {loadWeek10History as loadHistory} from './helpers/historyBaseline.mjs'
 import {buildHistoryScopes} from '../src/utils/historyScopes.js'
 import {aggregateHistory} from '../src/utils/historyAnalytics.js'
 import {playedSeasonRows,embeddedH2HSeasons} from '../src/utils/historyIntegration.js'

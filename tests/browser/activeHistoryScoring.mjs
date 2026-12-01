@@ -1,3 +1,6 @@
+import {activeSeason} from '../playoffFixtures.mjs'
+import {observations} from '../helpers/canonicalObservations.mjs'
+const observed=observations(activeSeason),yaakov=observed.rows.find(t=>t.managerId==='yaakov'),cutoff=activeSeason.completedThroughWeek
 /** Vite browser QA; PLAYWRIGHT_MODULE may point to the external Playwright installation. */
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -23,11 +26,11 @@ try {
   await p.setViewportSize({width,height:1100});await nav('Scoring Analytics');await toggle().check()
   await p.getByRole('button',{name:'All Time',exact:true}).click()
   assert.match(await p.locator('.scoring-heading').textContent(),/2006–2026/)
-  assert.match(await p.locator('.history-inclusion-control').textContent(),/2026.*Through Week 10/)
+  assert.match(await p.locator('.history-inclusion-control').textContent(),new RegExp(`2026.*Through Week ${cutoff}`))
   assert.match(await p.locator('.scoring-heatmap-table thead').textContent(),/2026\*/)
   assert.equal(await p.locator('.scoring-chart .recharts-line').count(),5)
   await p.getByRole('button',{name:'Raw Points / Game',exact:true}).click()
-  await chartTooltip(p.locator('.scoring-chart'),/2026 · In progress · Through Week 10.*120 team-games.*10 complete weeks/)
+  await chartTooltip(p.locator('.scoring-chart'),new RegExp(`2026 · In progress · Through Week ${cutoff}.*${observed.teamGames} team-games.*${cutoff} complete weeks`))
   await noOverflow(`scoring on ${width}`);await shot('scoring-on',width)
   // The ranking table must remain byte-for-byte equivalent with inclusion off.
   await p.getByRole('button',{name:/^Show All \d+ Manager-Seasons$/}).click()
@@ -52,12 +55,12 @@ try {
   assert.equal(await p.locator('.scoring-boxplot g[tabindex]').count(),0)
   await toggle().check();assert.equal(await p.locator('.history-empty-state').count(),0)
   assert.equal(await p.locator('.scoring-top-row').count(),0)
-  const box=p.locator('.scoring-boxplot g[tabindex]');assert.equal(await box.count(),1);assert.match(await box.getAttribute('aria-label'),/2026.*120 scores/)
-  await box.focus();assert.match(await p.locator('.scoring-boxplot-detail').textContent(),/2026.*Through Week 10.*120 scores/)
-  const distribution=p.getByRole('combobox',{name:'Scores from',exact:true});await distribution.selectOption('yaakov');assert.match(await box.getAttribute('aria-label'),/10 scores/);await distribution.selectOption('all')
+  const box=p.locator('.scoring-boxplot g[tabindex]');assert.equal(await box.count(),1);assert.match(await box.getAttribute('aria-label'),new RegExp(`2026.*${observed.teamGames} scores`))
+  await box.focus();assert.match(await p.locator('.scoring-boxplot-detail').textContent(),new RegExp(`2026.*Through Week ${cutoff}.*${observed.teamGames} scores`))
+  const distribution=p.getByRole('combobox',{name:'Scores from',exact:true});await distribution.selectOption('yaakov');assert.match(await box.getAttribute('aria-label'),new RegExp(`${yaakov.games} scores`));await distribution.selectOption('all')
   const cell=p.getByRole('button',{name:/^Yaakov Friedman, 2026,/});await cell.scrollIntoViewIfNeeded();await cell.click()
   const dialog=p.getByRole('dialog',{name:'Selected season scoring details'});await dialog.waitFor()
-  assert.match(await dialog.textContent(),/2026.*Through Week 10/);assert.match(await dialog.textContent(),/10 games/)
+  assert.match(await dialog.textContent(),new RegExp(`2026.*Through Week ${cutoff}`));assert.match(await dialog.textContent(),new RegExp(`${yaakov.games} games`))
   // A pinned active cell must disappear immediately if keyboard input excludes its scope.
   await toggle().focus();await p.keyboard.press('Space');assert.equal(await dialog.count(),0)
   await toggle().check();await dialog.waitFor()
@@ -72,7 +75,7 @@ try {
   assert.match(await modern.textContent(),/9 seasons.*8 finalized/)
   const titles=await modern.locator('.era-championship-block').textContent()
   const annual=p.locator('.era-card').filter({has:p.getByRole('heading',{name:'League Average PPG by Season',exact:true})})
-  await chartTooltip(annual,/2026 · In progress · Through Week 10.*120 team-games/)
+  await chartTooltip(annual,new RegExp(`2026 · In progress · Through Week ${cutoff}.*${observed.teamGames} team-games`))
   assert.match(await annual.locator('svg').textContent(),/2026\*/)
   await noOverflow(`era on ${width}`);await shot('eras-on',width)
   await toggle().uncheck();assert.match(await modern.textContent(),/2018–2025/);assert.equal(await modern.locator('.era-championship-block').textContent(),titles)

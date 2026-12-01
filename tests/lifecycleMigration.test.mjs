@@ -1,3 +1,4 @@
+import {observations} from './helpers/canonicalObservations.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -14,9 +15,9 @@ import {embeddedH2HSeasons} from '../src/utils/historyIntegration.js'
 import {buildHeadToHeadMatrix,getRivalryDetails} from '../src/utils/headToHeadAnalytics.js'
 import {currentSeasonCompatibility} from '../src/utils/currentSeasonAdapter.js'
 const history=loadHistory(),managerIds=JSON.parse(fs.readFileSync('src/data/history/managers.json')).managers.map(m=>m.id)
-test('actual Week 10 migration is dry-run only and preserves every eligible analytics family and supported solver input',()=>{
- const original=fs.readFileSync('src/data/history/seasons/2026.json','utf8'),candidate=migrationCandidate(),plan=prepareImport(process.cwd(),candidate,{operation:'migrate'}),future={...history,2026:candidate}
- assert.equal(plan.corrections.length,0);assert.equal(plan.report.scheduledRegularMatchups,84);assert.equal(plan.report.completedRegularMatchups,60);assert.equal(plan.report.unplayedRegularFixtures,24);assert.equal(plan.report.pointsFor,15862.98);assert.equal(plan.report.pooledPPG,132.1915)
+test('canonical migration is dry-run only and preserves every eligible analytics family and supported solver input',()=>{
+ const expected=observations(history[2026]);const original=fs.readFileSync('src/data/history/seasons/2026.json','utf8'),candidate=migrationCandidate(),plan=prepareImport(process.cwd(),candidate,{operation:'migrate'}),future={...history,2026:candidate}
+ assert.equal(plan.corrections.length,0);assert.equal(plan.report.scheduledRegularMatchups,84);assert.equal(plan.report.completedRegularMatchups,expected.games.length);assert.equal(plan.report.unplayedRegularFixtures,expected.remaining);assert.equal(plan.report.pointsFor,expected.pf);assert.equal(plan.report.pooledPPG,expected.ppg)
  for(const includeCurrentSeason of[true,false]){
   const before=buildHistoryScopes(history,{managerIds,includeCurrentSeason}),after=buildHistoryScopes(future,{managerIds,includeCurrentSeason})
   const a=aggregateHistory(history,2006,2026,{scopes:before}),b=aggregateHistory(future,2006,2026,{scopes:after});for(const key of['managers','leaders','seasonCount','completedSeasonCount','minimumWinPctSeasons'])assert.deepEqual(b[key],a[key])

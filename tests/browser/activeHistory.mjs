@@ -1,3 +1,6 @@
+import {activeSeason} from '../playoffFixtures.mjs'
+import {observations} from '../helpers/canonicalObservations.mjs'
+const observed=observations(activeSeason),yaakov=observed.rows.find(t=>t.managerId==='yaakov'),cutoff=activeSeason.completedThroughWeek
 /** Run against Vite with PLAYWRIGHT_MODULE pointing to Playwright; see other browser runners. */
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -18,7 +21,7 @@ try{
   assert.match(await p.locator('.history-range-summary').textContent(),/19 seasons.*18 completed/)
   assert.equal(await p.locator('.history-range-panel').getByRole('switch').count(),1)
   assert.equal(await p.getByRole('switch').count(),1)
-  assert.match(await p.locator('.history-inclusion-control').textContent(),/2026.*Through Week 10/)
+  assert.match(await p.locator('.history-inclusion-control').textContent(),new RegExp(`2026.*Through Week ${cutoff}`))
   if([1440,390,320].includes(width)){await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:`${out}/overview-after-${width}.png`})}
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Overview overflow ${width}`)
   await p.getByRole('button',{name:'Modern',exact:true}).click();assert.match(await p.locator('.history-range-summary').textContent(),/2018–2026/)
@@ -39,7 +42,7 @@ try{
   await p.getByRole('heading',{name:'2026 Standings · Provisional',exact:true}).waitFor()
   assert.equal(await p.locator('.history-podium').count(),0);assert.equal(await p.locator('.scoring-champion-card').count(),0)
   assert.equal(await p.locator('.history-row:not(.history-heading)').count(),12)
-  assert.ok(!(await p.locator('.weekly-awards').textContent()).match(/W1[1-4]/))
+  for(const match of (await p.locator('.weekly-awards').textContent()).matchAll(/W(\d+)/g))assert.ok(Number(match[1])<=cutoff)
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Season overflow ${width}`)
   if([1440,390,320].includes(width)){await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:`${out}/season-${width}.png`})}
   await toggle().uncheck();assert.equal(await selector.inputValue(),'2025');await p.locator('.history-podium').waitFor()
@@ -51,7 +54,7 @@ try{
   if([1440,390,320].includes(width)){await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:`${out}/directory-${width}.png`})}
   await p.locator('.history-directory-card').filter({hasText:'Yaakov Friedman'}).click()
   const row=p.locator('.history-profile-season-row').filter({hasText:'2026'})
-  assert.equal(await row.count(),1);assert.match(await row.textContent(),/In progress.*Week 10/);assert.match(await row.textContent(),/144.43/);assert.match(await row.textContent(),/PA 1223.68/);assert.match(await row.textContent(),/Pending/)
+  assert.equal(await row.count(),1);assert.match(await row.textContent(),new RegExp(`In progress.*Week ${cutoff}`));assert.match(await row.textContent(),new RegExp((yaakov.pointsFor/yaakov.games).toFixed(2)));assert.match(await row.textContent(),new RegExp(`PA ${yaakov.pointsAgainst.toFixed(2)}`));assert.match(await row.textContent(),/Pending/)
   const scores=()=>p.locator('.h2h-opponent-record>strong').allTextContents()
   const withCurrent=await scores();await toggle().uncheck();assert.equal(await row.count(),0)
   assert.match(await p.locator('.h2h-cards-note').textContent(),/Completed seasons only/)
