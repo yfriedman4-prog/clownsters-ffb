@@ -152,3 +152,13 @@ cannot authorize rollback/replay. Offline exclusion of readers/config editors is
 an operator obligation, not enforced by the importer lock. Checks protect the
 reviewed source used by fresh app builds, not already running cached bundles.
 No live file is replaced with an archive, and no new league rules are inferred.
+
+All changed canonical files and the approved audit receipt are resolved before
+the full-write-set offline check. writeSetIdentity binds canonical paths/hashes
+and the receipt's deterministic reservation, without a circular self-hash. The
+resolved receipt filename/content depend on the filled review. Non-noop writes
+require offline:true; no-ops have no committed or staging writes. Both migration
+and rollback use the same rule, as do imports and amendments. Lock/journal/backups
+and per-file temporary paths are reported separately as operational staging.
+Offline maintenance is an operator attestation and multiple renames are not an
+atomic transaction; process-exit recovery tests do not prove power-loss durability.

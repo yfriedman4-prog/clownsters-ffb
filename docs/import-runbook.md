@@ -248,3 +248,35 @@ the reviewed source; no claim of remote-process introspection is made. A detecte
 in-process drift rolls back canonical/audit writes without touching the changed
 config. Explicit crash recovery refuses mismatched live configuration; restore
 reviewed config offline first, then run the documented --recover --apply command.
+
+### Phase 7A.3 complete write set and offline attestation
+
+A preview now binds writeSetIdentity: exact changed canonical/registry paths and
+before/after hashes, the audit namespace/sequence/parent reservation, and staging
+policy. The audit basename is the hash of the filled approved receipt; its exact
+name cannot be placed inside its own hash. resolvePublicationWrites and
+ describePublicationWriteSet deterministically resolve that name from the filled
+review BEFORE offline approval or any lock/journal/publication write. The latter
+also lists the lock, journal, numbered backups and same-directory temporary files.
+Use these exported functions for an exact filled-review dry-run inspection.
+Changing the planned write set after review rejects. There is no supported
+late-added committed artifact outside that bound plan.
+
+Every non-noop publication writes at least a season file AND an audit receipt.
+Consequently migration, ordinary imports, amendments, evidence revisions and
+rollback require literal boolean `offline: true`. Missing, false or string values
+reject before canonical/audit/lock/journal writes. No-op replay has an empty
+committed and staging write set, needs no offline attestation and creates no
+transaction/receipt/archive. Preview files/source archives are separate review
+artifacts outside the live consistency boundary, not additional hidden apply
+writes. The generated template is still unapproved with offline false; the
+operator must fill both the new write-set binding and offline attestation.
+
+Offline is an operator attestation, not proof enforced against arbitrary readers
+or configuration editors. Stop them and other writers during publication/recovery.
+Each committed file is separately staged/fsynced/renamed; this is NOT multi-file
+atomic publication. The journal provides explicit rollback for tested caught
+errors/process exits after either canonical or receipt rename. Those tests do
+not establish power-loss, storage-failure or filesystem-wide crash durability.
+Recover only after the publisher is gone and reviewed config/source hashes match;
+retain review/diagnostic evidence. Prior committed audit history is retained.
