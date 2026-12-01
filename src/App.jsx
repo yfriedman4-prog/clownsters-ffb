@@ -1,4 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { buildHistoryScopes } from './utils/historyScopes.js'
+import { integratedSeason,embeddedH2HSeasons } from './utils/historyIntegration.js'
+import HistoryInclusionControl from './components/history/HistoryInclusionControl.jsx'
+import { useHistoryPreferences } from './hooks/useHistoryPreferences.js'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import DashboardNavigation from './components/DashboardNavigation.jsx'
 import { validNavigationPage,restoreSectionPages } from './utils/navigation.js'
 import {
@@ -37,58 +41,21 @@ const completedCurrentMatchups = currentSeason.matchups.filter(
   (matchup) => matchup.week <= currentSeason.completedThroughWeek
 )
 const scheduledCurrentMatchups = currentSeason.matchups
-const currentTeams = currentSeason.seasonTeams.map(
-  (team) => team.teamName
-)
-
+const currentTeamNames = Object.fromEntries(currentSeason.seasonTeams.map(t=>[t.managerId,t.teamName]))
+const currentTeams = currentSeason.seasonTeams.map(t=>t.managerId)
 const seasonData = {
-  year: CURRENT_SEASON,
-  weeks: currentSeason.completedThroughWeek,
-  teams: currentTeams,
-  scores: Object.fromEntries(
-    currentTeams.map((teamName) => [
-      teamName,
-      Array.from(
-        { length: currentSeason.completedThroughWeek },
-        (_, index) => {
-          const week = index + 1
-
-          const matchup = completedCurrentMatchups.find(
-            (game) =>
-              game.week === week &&
-              (game.home.teamName === teamName ||
-                game.away.teamName === teamName)
-          )
-
-          if (!matchup) return 0
-
-          return matchup.home.teamName === teamName
-            ? matchup.home.score
-            : matchup.away.score
-        }
-      ),
-    ])
-  ),
+  year: CURRENT_SEASON, weeks: currentSeason.completedThroughWeek,
+  teams: currentTeams, teamNames: currentTeamNames,
+  scores: Object.fromEntries(currentTeams.map(managerId=>[managerId,
+    Array.from({length:currentSeason.completedThroughWeek},(_,i)=>{
+      const game=completedCurrentMatchups.find(g=>g.week===i+1&&(g.home.managerId===managerId||g.away.managerId===managerId))
+      if(!game)throw new Error(`Missing completed result for ${managerId}, Week ${i+1}`)
+      return game.home.managerId===managerId?game.home.score:game.away.score
+    })])),
 }
-
-const matchupData = {
-  matchups: Array.from(
-    { length: currentSeason.completedThroughWeek },
-    (_, index) => {
-      const week = index + 1
-
-      return {
-        week,
-        games: completedCurrentMatchups
-          .filter((matchup) => matchup.week === week)
-          .map((matchup) => [
-            matchup.home.teamName,
-            matchup.away.teamName,
-          ]),
-      }
-    }
-  ),
-}
+const matchupData = {matchups:Array.from({length:currentSeason.completedThroughWeek},(_,i)=>({
+  week:i+1,games:completedCurrentMatchups.filter(g=>g.week===i+1).map(g=>[g.home.managerId,g.away.managerId]),
+}))}
 const currentScheduleData = {
   matchups: Array.from(
     { length: currentSeason.regularSeasonWeeks },
@@ -100,8 +67,8 @@ const currentScheduleData = {
         games: currentSeason.matchups
           .filter((matchup) => matchup.week === week)
           .map((matchup) => ({
-            home: matchup.home,
-            away: matchup.away,
+            home: {...matchup.home,teamName:currentTeamNames[matchup.home.managerId]},
+            away: {...matchup.away,teamName:currentTeamNames[matchup.away.managerId]},
             isCompleted:
               week <= currentSeason.completedThroughWeek,
           })),
@@ -135,14 +102,14 @@ const availableSeasons = Object.keys(completedHistoricalSeasons)
   .sort((a, b) => b - a)
 
 const weeklyAwards = seasonData.teams.map((team) => ({
-  team,
+  team: currentTeamNames[team], managerId: team,
   wins: 0,
   weeks: [],
 }))
 
 for (let week = 0; week < seasonData.weeks; week++) {
   const weeklyScores = seasonData.teams.map((team) => ({
-    team,
+    team: currentTeamNames[team], managerId: team,
     score: seasonData.scores[team][week],
   }))
 
@@ -154,7 +121,7 @@ for (let week = 0; week < seasonData.weeks; week++) {
     .filter((item) => item.score === highestScore)
     .forEach((winner) => {
       const manager = weeklyAwards.find(
-        (item) => item.team === winner.team
+        (item) => item.managerId === winner.managerId
       )
 
       manager.wins += 1
@@ -176,7 +143,7 @@ const calculatePowerRankings = (seasonData, matchupData) => {
   const standings = calculateStandings(seasonData, matchupData)
 
   const powerRankings = standings.map((team) => {
-    const teamScores = seasonData.scores[team.team]
+    const teamScores = seasonData.scores[team.managerId ?? team.team]
 
     const recentScores = teamScores.slice(-3)
 
@@ -313,6 +280,9 @@ function readSavedNavigation() {
 }
 
 function App() {
+  const {includeCurrentSeason,setIncludeCurrentSeason}=useHistoryPreferences()
+  const historyScopes=useMemo(()=>buildHistoryScopes(historicalSeasons,{managerIds:managerRegistry.managers.map(m=>m.id),includeCurrentSeason}),[includeCurrentSeason])
+  const availableHistorySeasons=Object.keys(historyScopes.gameEligibleSeasons).map(Number).sort((a,b)=>b-a)
   const [savedNavigation] = useState(readSavedNavigation)
   const [mode, setMode] = useState(savedNavigation?.mode ?? 'current')
   const [page, setPage] = useState(savedNavigation?.page ?? 'dashboard')
@@ -324,8 +294,8 @@ function App() {
     setPage(sectionPages.current[next])
   }
   const [activeSeason, setActiveSeason] = useState(
-    availableSeasons.includes(savedNavigation?.activeSeason)
-      ? savedNavigation.activeSeason : availableSeasons[0]
+    Object.hasOwn(historicalSeasons,savedNavigation?.activeSeason)
+      ? savedNavigation.activeSeason : availableHistorySeasons[0]??availableSeasons[0]
   )
   const [selectedManagerId, setSelectedManagerId] = useState(savedNavigation?.selectedManagerId ?? null)
   const [rivalryOpponentId, setRivalryOpponentId] = useState(savedNavigation?.rivalryOpponentId ?? null)
@@ -346,43 +316,36 @@ function App() {
       // Navigation continues to work if browser storage is unavailable.
     }
   }, [mode, page, activeSeason, selectedManagerId, rivalryOpponentId, managersView, managerProfileOrigin])
-  const activeHistoricalSeason =
-  completedHistoricalSeasons[activeSeason]
+  const effectiveHistorySeason=availableHistorySeasons.includes(activeSeason)?activeSeason:availableHistorySeasons[0]
+  const activeHistoricalSeason=integratedSeason(historyScopes,effectiveHistorySeason)
+  const changeHistoryInclusion=value=>{
+    setIncludeCurrentSeason(value)
+    if(!value && activeSeason===historyScopes.activeSeason?.season)setActiveSeason(availableSeasons[0])
+  }
   const [selectedWeek, setSelectedWeek] = useState(1)
   const [selectedTeam, setSelectedTeam] = useState(null)
   const [pfMode, setPfMode] = useState('total')
 const [paMode, setPaMode] = useState('total')
 const [highlightedPowerTeam, setHighlightedPowerTeam] =
   useState(null)
-  const standings = calculateStandings(seasonData, matchupData).map(
-  (team) => {
-    const seasonTeam = currentSeason.seasonTeams.find(
-      (item) => item.teamName === team.team
-    )
-
-    return {
-      ...team,
-      managerId: seasonTeam?.managerId ?? null,
-    }
-  }
-)
+  const standings = calculateStandings(seasonData, matchupData)
 const [highlightedPointsTeam, setHighlightedPointsTeam] =
   useState(null)
   const selectedWeekData = currentScheduleData.matchups.find(
   (week) => week.week === selectedWeek
 )
-const getTeamWeeklyResults = (teamName) => {
+const getTeamWeeklyResults = (managerId) => {
   return currentScheduleData.matchups
     .map((weekData) => {
       const game = weekData.games.find(
         (game) =>
-          game.home.teamName === teamName ||
-          game.away.teamName === teamName
+          game.home.managerId === managerId ||
+          game.away.managerId === managerId
       )
 
       if (!game) return null
 
-      const isHome = game.home.teamName === teamName
+      const isHome = game.home.managerId === managerId
       const team = isHome ? game.home : game.away
       const opponent = isHome ? game.away : game.home
 
@@ -631,7 +594,7 @@ const powerTrendChartData = powerRankingTrend.map((weekData) => {
   }
 
   weekData.rankings.forEach((team) => {
-    row[team.team] = Number(team.powerScore.toFixed(1))
+    row[team.managerId] = Number(team.powerScore.toFixed(1))
   })
 
   return row
@@ -726,13 +689,13 @@ const cumulativePointsChartData = Array.from(
   <div className="season navigation-season">
     <select
       className="season-select"
-      value={activeSeason}
+      value={effectiveHistorySeason}
       onChange={(event) => {
         setActiveSeason(Number(event.target.value))
       }}
       aria-label="Select season"
     >
-      {availableSeasons.map((year) => (
+      {availableHistorySeasons.map((year) => (
         <option key={year} value={year}>
           {year} Season
         </option>
@@ -864,7 +827,7 @@ page !== 'history' &&
             </div>
 
             {standings.map((team, index) => (
-              <div className="standings-row" key={team.team}>
+              <div className="standings-row" key={team.managerId}>
 
                 <div className="rank">{index + 1}</div>
 
@@ -910,7 +873,9 @@ page !== 'history' &&
 ) : null}
 {mode === 'history' && page === 'overview' && (
 <HistoryOverview
-  availableSeasons={availableSeasons}
+  scopes={historyScopes}
+  onInclusionChange={changeHistoryInclusion}
+  availableSeasons={Object.keys(historyScopes.gameEligibleSeasons).map(Number)}
   historicalSeasons={completedHistoricalSeasons}
   getManagerName={getManagerName}
   onSelectManager={(managerId) => {
@@ -921,10 +886,10 @@ page !== 'history' &&
 />
 )}
 {mode === 'history' && page === 'era-comparisons' && (
-  <EraComparisons historicalSeasons={completedHistoricalSeasons} getManagerName={getManagerName} />
+  <EraComparisons historicalSeasons={historicalSeasons} scopes={historyScopes} inclusionControl={<HistoryInclusionControl scopes={historyScopes} onChange={changeHistoryInclusion}/>} getManagerName={getManagerName} />
 )}
 {mode === 'history' && page === 'scoring-analytics' && (
-  <ScoringAnalytics historicalSeasons={completedHistoricalSeasons} getManagerName={getManagerName} />
+  <ScoringAnalytics historicalSeasons={historicalSeasons} scopes={historyScopes} inclusionControl={<HistoryInclusionControl scopes={historyScopes} onChange={changeHistoryInclusion}/>} getManagerName={getManagerName} />
 )}
 {mode === 'history' && page === 'managers' && (
   <div className="history-managers-hub">
@@ -934,7 +899,9 @@ page !== 'history' &&
     </div>
     {managersView === 'profiles' ? (
       <ManagerDirectory
-        historicalSeasons={completedHistoricalSeasons}
+        scopes={historyScopes}
+        inclusionControl={<HistoryInclusionControl scopes={historyScopes} onChange={changeHistoryInclusion}/>}
+        historicalSeasons={historyScopes.gameEligibleSeasons}
         getManagerName={getManagerName}
         onSelectManager={(managerId) => {
           setSelectedManagerId(managerId)
@@ -944,7 +911,9 @@ page !== 'history' &&
       />
     ) : (
       <HeadToHeadMatrix
-        historicalSeasons={historicalSeasons}
+        scopes={historyScopes}
+        inclusionControl={<HistoryInclusionControl scopes={historyScopes} onChange={changeHistoryInclusion}/>}
+        historicalSeasons={embeddedH2HSeasons(historyScopes)}
         getManagerName={getManagerName}
         onSelectManager={(managerId) => {
           setSelectedManagerId(managerId)
@@ -957,6 +926,8 @@ page !== 'history' &&
 )}
 {mode === 'history' && page === 'records' && (
   <RecordBook
+    scopes={historyScopes}
+    inclusionControl={<HistoryInclusionControl scopes={historyScopes} onChange={changeHistoryInclusion}/>}
     historicalSeasons={completedHistoricalSeasons}
     getManagerName={getManagerName}
   />
@@ -966,8 +937,10 @@ page !== 'history' &&
   selectedManagerId && (
     <ManagerProfile
       managerId={selectedManagerId}
-      historicalSeasons={completedHistoricalSeasons}
-      h2hSeasons={historicalSeasons}
+      historicalSeasons={historyScopes.gameEligibleSeasons}
+      scopes={historyScopes}
+      inclusionControl={<HistoryInclusionControl scopes={historyScopes} onChange={changeHistoryInclusion}/>}
+      h2hSeasons={embeddedH2HSeasons(historyScopes)}
       getManagerName={getManagerName}
       onBack={() => setPage(managerProfileOrigin)}
       onSelectRivalry={(opponentId) => { setRivalryOpponentId(opponentId); setPage('rivalry-detail') }}
@@ -979,7 +952,7 @@ page !== 'history' &&
     />
   )}
 {mode === 'history' && page === 'rivalry-detail' && selectedManagerId && rivalryOpponentId && (
-  <RivalryDetail managerId={selectedManagerId} opponentId={rivalryOpponentId} historicalSeasons={historicalSeasons} getManagerName={getManagerName} onBack={() => setPage('manager-profile')} />
+  <RivalryDetail managerId={selectedManagerId} opponentId={rivalryOpponentId} inclusionControl={<HistoryInclusionControl scopes={historyScopes} onChange={changeHistoryInclusion}/>} historicalSeasons={embeddedH2HSeasons(historyScopes)} getManagerName={getManagerName} onBack={() => setPage('manager-profile')} />
 )}
 {page === 'standings' && (
   <section className="panel">
@@ -1063,8 +1036,8 @@ page !== 'history' &&
 </div>
 
    {sortedStandings.map((team) => (
-        <div className="full-row" key={team.team}>
-          <div className="rank">{standings.findIndex((item) => item.team === team.team) + 1}</div>
+        <div className="full-row" key={team.managerId}>
+          <div className="rank">{standings.findIndex((item) => item.managerId === team.managerId) + 1}</div>
 
           <div className="team-name">{team.team}</div>
 
@@ -1275,7 +1248,7 @@ page !== 'history' &&
               <div>MARGIN</div>
             </div>
 
-            {getTeamWeeklyResults(selectedTeam.team).map((game) => (
+            {getTeamWeeklyResults(selectedTeam.managerId).map((game) => (
   <div
     className="results-row"
     key={game.week}
@@ -1346,7 +1319,7 @@ page !== 'history' &&
           {standings.map((team, index) => (
             <button
               className="team-card"
-              key={team.team}
+              key={team.managerId}
               onClick={() => setSelectedTeam(team)}
             >
               <div className="team-card-top">
@@ -1490,11 +1463,11 @@ page !== 'history' &&
 </div>
 
 {sortedPowerRankings.map((team) => (
-      <div className="power-row" key={team.team}>
+      <div className="power-row" key={team.managerId}>
 
        <div className="power-rank">
   {calculatedPowerRankings.findIndex(
-    (item) => item.team === team.team
+    (item) => item.managerId === team.managerId
   ) + 1}
 </div>
 
@@ -1597,6 +1570,7 @@ page !== 'history' &&
               key={team}
               type="monotone"
               dataKey={team}
+              name={currentTeamNames[team]}
               stroke={
                 POWER_CHART_COLORS[
                   index % POWER_CHART_COLORS.length
@@ -1633,7 +1607,7 @@ page !== 'history' &&
           aria-pressed={highlightedPowerTeam === team}
         >
           <span className="trend-team-legend-swatch" style={{ backgroundColor: POWER_CHART_COLORS[index % POWER_CHART_COLORS.length] }} />
-          <span>{team}</span>
+          <span>{currentTeamNames[team]}</span>
         </button>
       ))}
     </div>
@@ -1700,6 +1674,7 @@ page !== 'history' &&
               key={team}
               type="linear"
               dataKey={team}
+              name={currentTeamNames[team]}
               stroke={
                 POWER_CHART_COLORS[
                   index % POWER_CHART_COLORS.length
@@ -1737,7 +1712,7 @@ page !== 'history' &&
           aria-pressed={highlightedPointsTeam === team}
         >
           <span className="trend-team-legend-swatch" style={{ backgroundColor: POWER_CHART_COLORS[index % POWER_CHART_COLORS.length] }} />
-          <span>{team}</span>
+          <span>{currentTeamNames[team]}</span>
         </button>
       ))}
     </div>
@@ -1805,7 +1780,7 @@ page !== 'history' &&
 
         <div className="ranking-list">
           {scoringRankings.map((team, index) => (
-            <div className="ranking-item" key={team.team}>
+            <div className="ranking-item" key={team.managerId}>
               <div className="ranking-info">
                 <span className="ranking-position">
                   {index + 1}
@@ -1849,7 +1824,7 @@ page !== 'history' &&
 
         <div className="ranking-list">
           {allPlayRankings.map((team, index) => (
-            <div className="ranking-item" key={team.team}>
+            <div className="ranking-item" key={team.managerId}>
               <div className="ranking-info">
                 <span className="ranking-position">
                   {index + 1}
@@ -1904,7 +1879,7 @@ page !== 'history' &&
 
   <div className="ranking-list">
     {pointsAgainstRankings.map((team, index) => (
-      <div className="ranking-item" key={team.team}>
+      <div className="ranking-item" key={team.managerId}>
         <div className="ranking-info">
           <span className="ranking-position">
             {index + 1}
@@ -1953,7 +1928,7 @@ page !== 'history' &&
 
       <div className="luck-list">
         {luckRankings.map((team) => (
-          <div className="luck-row" key={team.team}>
+          <div className="luck-row" key={team.managerId}>
 
             <div className="luck-team">
               {team.team}
@@ -2002,8 +1977,10 @@ page !== 'history' &&
 )}
 {page === 'history' && (
   <SeasonHistory
-    activeSeason={activeSeason}
+    activeSeason={effectiveHistorySeason}
     activeHistoricalSeason={activeHistoricalSeason}
+    scopes={historyScopes}
+    inclusionControl={<HistoryInclusionControl scopes={historyScopes} onChange={changeHistoryInclusion}/>}
     getManagerName={getManagerName}
   />
 )}

@@ -1,0 +1,18 @@
+import fs from 'node:fs'
+import {loadHistory} from './historyBaseline.mjs'
+import {buildHistoryScopes} from '../../src/utils/historyScopes.js'
+import {buildScoringTrends,buildScoringDistributions,buildTopScoringSeasons} from '../../src/utils/scoringAnalytics.js'
+import {buildEraComparisons} from '../../src/utils/eraComparisons.js'
+const history=loadHistory(),managerIds=JSON.parse(fs.readFileSync('src/data/history/managers.json')).managers.map(m=>m.id)
+const on=buildHistoryScopes(history,{managerIds}),off=buildHistoryScopes(history,{managerIds,includeCurrentSeason:false})
+const scoring=(scopes,start=-Infinity)=>{
+ const rows=buildScoringTrends(history,start,Infinity,{scopes}),values=rows.flatMap(r=>Object.values(r.managers)),pf=values.reduce((n,r)=>n+r.points,0),teamGames=values.reduce((n,r)=>n+r.games,0)
+ return {representedSeasons:rows.length,physicalMatchups:teamGames/2,teamGames,pf:+pf.toFixed(2),pooledPPG:pf/teamGames,denominator:'team-game observations; sum PF / sum games',fullyObservedWeeks:scopes.fullyObservedRegularSeasonWeeks.filter(w=>w.season>=start).length}
+}
+const eras=scopes=>buildEraComparisons(history,{scopes}).map(e=>({id:e.id,start:e.start,end:e.end,representedSeasons:e.seasons,completedRegularSeasons:e.completedRegularSeasons??e.seasons,finalizedSeasons:e.completedLeagueSeasons??e.seasons,shownEqualYearPPG:e.ppg,exactEqualYearPPG:e.scoring.length?e.scoring.reduce((n,r)=>n+r.leagueAverage,0)/e.scoring.length:null,ppgDenominator:'one equally weighted annual team-game PPG per observed season',averageAnnualSpread:e.spread,spreadDenominator:'one equally weighted max-minus-min manager PPG gap per observed season',managers:e.managers.length,managerSeasonParticipations:e.managers.reduce((n,m)=>n+m.seasons,0),teamGamesFromStandingsCompatibility:e.managers.reduce((n,m)=>n+m.games,0),winCredits:e.managers.reduce((n,m)=>n+m.wins,0),champions:e.champions,championCount:e.championCount,highestCompletedTeamSeasonPPG:e.highest,lowestCompletedTeamSeasonPPG:e.lowest}))
+const activeGames=on.completedRegularSeasonMatchups.filter(g=>g.season===on.activeSeason.season)
+const reconciliation={physicalMatchups:activeGames.length,teamGames:activeGames.length*2,wins:0,losses:0,ties:0,pf:0,pa:0,fullyObservedWeeks:on.fullyObservedRegularSeasonWeeks.filter(w=>w.season===on.activeSeason.season).length,futureFixturesExcluded:on.unplayedMatchups.filter(g=>g.season===on.activeSeason.season).length}
+for(const g of activeGames)for(const [a,b]of [[g.home,g.away],[g.away,g.home]]){reconciliation.wins+=Number(a.score>b.score);reconciliation.losses+=Number(a.score<b.score);reconciliation.ties+=Number(a.score===b.score);reconciliation.pf+=a.score;reconciliation.pa+=b.score}
+reconciliation.pf=+reconciliation.pf.toFixed(2);reconciliation.pa=+reconciliation.pa.toFixed(2);reconciliation.pooledPPG=reconciliation.pf/reconciliation.teamGames
+const report={reconciliation,allTime:{off:scoring(off),on:scoring(on)},modern:{off:scoring(off,2018),on:scoring(on,2018)},eraComparisons:{off:eras(off),on:eras(on)},activeDistribution:buildScoringDistributions(history,on.activeSeason.season,on.activeSeason.season,'all',{scopes:on})[0],addedTrend:buildScoringTrends(history,on.activeSeason.season,on.activeSeason.season,{scopes:on})[0],completedScoringLeadersUnchanged:JSON.stringify(buildTopScoringSeasons(history,-Infinity,Infinity,{scopes:off}))===JSON.stringify(buildTopScoringSeasons(history,-Infinity,Infinity,{scopes:on}))}
+const out=process.env.ARTIFACT_DIR??'/workspace/artifacts/phase5';fs.mkdirSync(out,{recursive:true});fs.writeFileSync(`${out}/scoring-era-impact.json`,JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2))

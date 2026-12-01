@@ -1,27 +1,24 @@
 import { useState } from 'react'
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceDot } from 'recharts'
 import { aggregateHistory } from '../../utils/historyAnalytics'
-
-const LEAGUE_ERAS = [
-  { id: 'all', label: 'All Time', startSeason: 2006, endSeason: 2025 },
-  { id: 'high-school', label: 'High School', startSeason: 2006, endSeason: 2009 },
-  { id: 'revival', label: 'Revival', startSeason: 2012, endSeason: 2017 },
-  { id: 'modern', label: 'Modern', startSeason: 2018, endSeason: 2025 },
-]
+import { resolveHistoryTimeframe } from '../../utils/historyTimeframes.js'
+import HistoryInclusionControl from '../../components/history/HistoryInclusionControl.jsx'
 
 function HistoryOverview({
   availableSeasons,
   historicalSeasons,
   getManagerName,
   onSelectManager,
+  scopes,
+  onInclusionChange,
 }) {
-  const firstSeason = Math.min(...availableSeasons)
-  const lastSeason = Math.max(...availableSeasons)
 
   const [leaderMetric, setLeaderMetric] = useState('championships')
   const [showAllLeaders, setShowAllLeaders] = useState(false)
-  const [startSeason, setStartSeason] = useState(firstSeason)
-  const [endSeason, setEndSeason] = useState(lastSeason)
+  const [timeframe,setTimeframe]=useState({era:'all'})
+  const {start:startSeason,end:endSeason,eras,years:effectiveYears}=resolveHistoryTimeframe(scopes,timeframe)
+  const setStartSeason=start=>setTimeframe({era:'custom',start,end:endSeason})
+  const setEndSeason=end=>setTimeframe({era:'custom',start:startSeason,end})
 const [managerSort, setManagerSort] = useState({
   key: 'winPercentage',
   direction: 'desc',
@@ -29,11 +26,12 @@ const [managerSort, setManagerSort] = useState({
   const historyStats = aggregateHistory(
     historicalSeasons,
     startSeason,
-    endSeason
+    endSeason,
+    {scopes}
   )
   const minSeason = Math.min(...availableSeasons)
 const maxSeason = Math.max(...availableSeasons)
-const sliderSeasons = [...availableSeasons].sort((a, b) => a - b)
+const sliderSeasons = [...new Set([...availableSeasons,...(timeframe.era==='custom'?[timeframe.start,timeframe.end]:[])])].sort((a,b)=>a-b)
 
 const startSeasonIndex = sliderSeasons.indexOf(startSeason)
 const endSeasonIndex = sliderSeasons.indexOf(endSeason)
@@ -90,18 +88,10 @@ const getSortIndicator = (key) => {
 }
  const winPercentageLeader =
   historyStats.leaders.winPercentage[0]
-  const handleStartChange = (event) => {
-    const year = Number(event.target.value)
-    setStartSeason(Math.min(year, endSeason))
-  }
   const winsLeaders = historyStats.leaders.wins
 const championshipLeaders = historyStats.leaders.championships
 const podiumLeaders = historyStats.leaders.podiums
-  const handleEndChange = (event) => {
-    const year = Number(event.target.value)
-    setEndSeason(Math.max(year, startSeason))
-  }
-  const timeline = Object.values(historicalSeasons)
+  const timeline = historyStats.seasons
     .filter((season) => season.season >= startSeason && season.season <= endSeason)
     .sort((a, b) => a.season - b.season)
     .map((season) => {
@@ -128,13 +118,13 @@ const podiumLeaders = historyStats.leaders.podiums
   ]
   // Require three selected seasons where available; in a shorter range,
   // require participation in every selected season.
-  const minimumSeasons = Math.min(3, historyStats.seasonCount)
+  const minimumSeasons = historyStats.minimumWinPctSeasons
   const eligibleLeaders = historyStats.managers
     .filter((manager) => {
       if (leaderMetric === 'championships') return manager.championships > 0
       if (leaderMetric === 'podiums') return manager.podiums > 0
       if (leaderMetric === 'winPercentage' || leaderMetric === 'pointsPerGame') {
-        return manager.seasons >= minimumSeasons && manager.games > 0
+        return (manager.rateEligibleSeasons??manager.seasons) >= minimumSeasons && manager.games > 0
       }
       return manager.games > 0
     })
@@ -160,20 +150,9 @@ const podiumLeaders = historyStats.leaders.podiums
     if (leaderMetric === 'pointsFor') return `${manager.games} regular-season games`
     return `${manager.games} regular-season games · ${manager.pointsFor.toLocaleString()} total PF`
   }
-  const selectedSeasonCount =
-  availableSeasons.filter(
-    (year) => year >= startSeason && year <= endSeason
-  ).length
-  const activeEra =
-  LEAGUE_ERAS.find(
-    (era) =>
-      era.startSeason === startSeason &&
-      era.endSeason === endSeason
-  )?.id ?? 'custom'
-  const handleEraSelect = (era) => {
-  setStartSeason(era.startSeason)
-  setEndSeason(era.endSeason)
-}
+  const selectedSeasonCount=effectiveYears.length
+  const activeEra=timeframe.era
+  const handleEraSelect=era=>setTimeframe({era:era.id})
 
   return (
     <section className="history-overview">
@@ -205,11 +184,12 @@ const podiumLeaders = historyStats.leaders.podiums
         </div>
 
         <div className="history-era-presets">
-          {LEAGUE_ERAS.map((era) => (
+          {eras.map((era) => (
             <button
               key={era.id}
               type="button"
               className={activeEra === era.id ? 'active' : ''}
+              disabled={!era.years.length}
               onClick={() => handleEraSelect(era)}
             >
               {era.label}
@@ -235,13 +215,13 @@ const podiumLeaders = historyStats.leaders.podiums
       style={{
   left: `${
     (startSeasonIndex /
-      (sliderSeasons.length - 1)) *
+      (Math.max(1,sliderSeasons.length - 1))) *
     100
   }%`,
   right: `${
     100 -
     (endSeasonIndex /
-      (sliderSeasons.length - 1)) *
+      (Math.max(1,sliderSeasons.length - 1))) *
       100
   }%`,
 }}
@@ -293,12 +273,13 @@ const podiumLeaders = historyStats.leaders.podiums
   <span>·</span>
   <span>
     {selectedSeasonCount}{' '}
-    {selectedSeasonCount === 1 ? 'season' : 'seasons'}
+    {selectedSeasonCount === 1 ? 'season' : 'seasons'}{historyStats.completedSeasonCount!=null ? ` · ${historyStats.completedSeasonCount} completed` : ''}
   </span>
 </div>
 </div>
+      <HistoryInclusionControl scopes={scopes} onChange={onInclusionChange}/>
       </div>
-
+      {effectiveYears.length===0 || historyStats.managers.length===0 ? <p className="history-empty-state">No eligible games in the selected range. Include Current Season or choose another timeframe.</p> : <>
       <section className="history-timeline-card" aria-label="Historical league scoring timeline">
         <div className="history-timeline-heading">
           <div><div className="eyebrow">LEAGUE HISTORY TIMELINE</div><h2>How League Scoring Evolved</h2>
@@ -313,7 +294,7 @@ const podiumLeaders = historyStats.leaders.podiums
                 <XAxis dataKey="season" stroke="#aab7ca" tickLine={false} interval="preserveStartEnd" />
                 <YAxis stroke="#aab7ca" tickLine={false} domain={['auto', 'auto']} width={52} />
                 <Tooltip contentStyle={{ background: '#182438', border: '1px solid #52627a', borderRadius: 8, color: '#f1f5f9' }}
-                  formatter={(value) => [Number(value).toFixed(2), 'Avg team points']} labelFormatter={(year) => `Season ${year}`} />
+                  formatter={(value) => [Number(value).toFixed(2), 'Avg team points']} labelFormatter={(year) => `Season ${year}${scopes.activeSeason?.season===Number(year)&&scopes.includeCurrentSeason?` · In progress · Through Week ${scopes.activeSeason.completedThroughWeek}`:''}`} />
                 <Line type="monotone" dataKey="average" name="Avg team points" stroke="#39d6b0" strokeWidth={3} dot={{ r: 3 }} connectNulls={false} />
                 {highest && <ReferenceDot x={highest.season} y={highest.average} r={6} fill="#e4ba65" stroke="#101827" />}
                 {lowest && lowest.season !== highest?.season && <ReferenceDot x={lowest.season} y={lowest.average} r={6} fill="#ef7878" stroke="#101827" />}
@@ -340,7 +321,7 @@ const podiumLeaders = historyStats.leaders.podiums
             onClick={() => { setLeaderMetric(metric.key); setShowAllLeaders(false) }}>{metric.label}</button>)}
         </div>
         {(leaderMetric === 'winPercentage' || leaderMetric === 'pointsPerGame') &&
-          <p className="history-leader-note">Qualification: at least {minimumSeasons} {minimumSeasons === 1 ? 'season' : 'seasons'} in the selected range. Win % counts ties as half a win.</p>}
+          <p className="history-leader-note">Qualification: at least {minimumSeasons} completed {minimumSeasons === 1 ? 'season' : 'seasons'} in the selected range. Win % counts ties as half a win.</p>}
         <div className="history-leader-list">
           {(showAllLeaders ? eligibleLeaders : eligibleLeaders.slice(0, 10)).map((manager, index) => <div className="history-leader-entry" key={manager.managerId}>
             <div className="history-leader-entry-top">
@@ -376,7 +357,7 @@ const podiumLeaders = historyStats.leaders.podiums
     </div>
   </div>
 
-  <div className="history-overview-record-card">
+  {championshipLeaders.length>0 && <div className="history-overview-record-card">
     <span>MOST CHAMPIONSHIPS</span>
 
   <strong className="history-leader-name-list">
@@ -394,9 +375,9 @@ const podiumLeaders = historyStats.leaders.podiums
     : 'titles'}
   {championshipLeaders.length > 1 ? ' each' : ''}
 </div>
-  </div>
+  </div>}
 
-  <div className="history-overview-record-card">
+  {podiumLeaders.length>0 && <div className="history-overview-record-card">
     <span>MOST PODIUMS</span>
 
    <strong className="history-leader-name-list">
@@ -414,9 +395,9 @@ const podiumLeaders = historyStats.leaders.podiums
     : 'podiums'}
   {podiumLeaders.length > 1 ? ' each' : ''}
 </div>
-  </div>
+  </div>}
 
-  <div className="history-overview-record-card">
+  {winPercentageLeader && <div className="history-overview-record-card">
     <span>BEST WIN %</span>
 
     <strong>
@@ -438,7 +419,7 @@ const podiumLeaders = historyStats.leaders.podiums
         ? 'season'
         : 'seasons'}
     </small>
-  </div>
+  </div>}
 </div>
 <div className="history-manager-section">
   <div className="history-section-header">
@@ -561,7 +542,7 @@ const podiumLeaders = historyStats.leaders.podiums
   {getManagerName(manager.managerId)}
 </button>
 
-          <div>{manager.seasons}</div>
+          <div>{manager.seasons}{manager.completedSeasons!=null && manager.completedSeasons!==manager.seasons && <small className="history-scope-note"> · {manager.completedSeasons} completed</small>}</div>
 
          <div>
   {manager.wins}-{manager.losses}
@@ -595,6 +576,7 @@ const podiumLeaders = historyStats.leaders.podiums
     </div>
   </div>
 </div>
+    </>}
     </section>
   )
 }

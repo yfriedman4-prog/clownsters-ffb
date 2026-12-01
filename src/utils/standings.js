@@ -1,5 +1,7 @@
+import {toCents,addCents,fromCents} from './scoringCents.js'
 export function calculateStandings(seasonData, matchupData) {
   const standings = {}
+  const cents=seasonData.year===2026
 
   seasonData.teams.forEach((team) => {
     standings[team] = {
@@ -23,11 +25,11 @@ export function calculateStandings(seasonData, matchupData) {
       const scoreA = seasonData.scores[teamA][weekIndex]
       const scoreB = seasonData.scores[teamB][weekIndex]
 
-      standings[teamA].pointsFor += scoreA
-      standings[teamA].pointsAgainst += scoreB
+      standings[teamA].pointsFor = cents ? addCents(standings[teamA].pointsFor,toCents(scoreA)) : standings[teamA].pointsFor+scoreA
+      standings[teamA].pointsAgainst = cents ? addCents(standings[teamA].pointsAgainst,toCents(scoreB)) : standings[teamA].pointsAgainst+scoreB
 
-      standings[teamB].pointsFor += scoreB
-      standings[teamB].pointsAgainst += scoreA
+      standings[teamB].pointsFor = cents ? addCents(standings[teamB].pointsFor,toCents(scoreB)) : standings[teamB].pointsFor+scoreB
+      standings[teamB].pointsAgainst = cents ? addCents(standings[teamB].pointsAgainst,toCents(scoreA)) : standings[teamB].pointsAgainst+scoreA
 
       if (scoreA > scoreB) {
         standings[teamA].wins += 1
@@ -69,6 +71,7 @@ export function calculateStandings(seasonData, matchupData) {
   const results = Object.values(standings).map((team) => {
     const scores = seasonData.scores[team.team]
 
+    if(cents){team.pointsFor=fromCents(team.pointsFor);team.pointsAgainst=fromCents(team.pointsAgainst)}
     const gamesPlayed = team.wins + team.losses + team.ties
 
     const averagePF =
@@ -171,5 +174,5 @@ const opponentAllPlayWinPct =
     }
 
     return b.pointsFor - a.pointsFor
-  })
+  }).map(team=>seasonData.teamNames ? {...team,managerId:team.team,team:seasonData.teamNames[team.team]} : team)
 }

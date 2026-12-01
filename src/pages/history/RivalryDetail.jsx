@@ -4,7 +4,7 @@ import { getRivalryDetails } from '../../utils/headToHeadAnalytics'
 
 const points = (value) => Number(value).toFixed(2)
 
-export default function RivalryDetail({ managerId, opponentId, historicalSeasons, getManagerName, onBack }) {
+export default function RivalryDetail({ managerId, opponentId, historicalSeasons, getManagerName, onBack, inclusionControl }) {
   const rivalry = useMemo(() => getRivalryDetails(historicalSeasons, managerId, opponentId), [historicalSeasons, managerId, opponentId])
   const momentum = rivalry.cumulative.map((game, index) => ({ meeting: index + 1, season: game.season, week: game.week, winPct: Number((game.winPercentage * 100).toFixed(1)) }))
   const seasons = rivalry.seasons.map((season) => ({ season: String(season.season), wins: season.wins, losses: season.losses, ties: season.ties }))
@@ -39,8 +39,9 @@ export default function RivalryDetail({ managerId, opponentId, historicalSeasons
       <header className="rivalry-heading">
         <div className="eyebrow">LEAGUE HISTORY / RIVALRIES</div>
         <h1>{getManagerName(managerId)} <span>vs.</span> {getManagerName(opponentId)}</h1>
-        <p>All completed regular-season meetings, including played weeks of the current season. Statistics are shown from {getManagerName(managerId)}'s perspective.</p>
+        <p>Completed regular-season meetings within the shared History scope. Statistics are shown from {getManagerName(managerId)}'s perspective.</p>
       </header>
+      {inclusionControl}
       <div className="rivalry-stats">{stats.map(([label, value]) => <div className="rivalry-stat" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
       <section className="rivalry-highlights" aria-label="Rivalry highlights">
         <div className="history-profile-section-heading"><div><div className="eyebrow">RIVALRY RECORDS</div><h2>Rivalry Highlights</h2></div></div>

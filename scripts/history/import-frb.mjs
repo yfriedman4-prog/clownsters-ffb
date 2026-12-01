@@ -1,271 +1,81 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import {pathToFileURL} from 'node:url'
+import {parseArgs} from 'node:util'
+import {scoreNumber,parseScoringJSON} from '../../src/utils/scoringCents.js'
+import {validateSeasonData} from '../../src/utils/seasonValidation.js'
 
-const season = Number(process.argv[2])
-const sourceYear = Number(process.argv[3] || season)
-
-if (!season) {
-  console.error(
-    'Usage: node scripts/history/import-frb.mjs <season> [source-year]'
-  )
-  process.exit(1)
-}
-
-const sourceDir = path.resolve(`data-import/frb/${sourceYear}`)
-const outputDir = path.resolve('src/data/history/seasons')
-const managersPath = path.resolve('src/data/history/managers.json')
-const hiddenMappingsPath = path.resolve(
-  'src/data/history/frb-hidden-mappings.json'
-)
-
-function parseCsvLine(line) {
-  const values = []
-  let current = ''
-  let inQuotes = false
-
-  for (let i = 0; i < line.length; i++) {
-    const char = line[i]
-
-    if (char === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        current += '"'
-        i++
-      } else {
-        inQuotes = !inQuotes
-      }
-    } else if (char === ',' && !inQuotes) {
-      values.push(current)
-      current = ''
-    } else {
-      current += char
-    }
+export function parseCsv(text){
+  const rows=[];let row=[],value='',quoted=false
+  for(let i=0;i<text.length;i++){
+    const c=text[i]
+    if(c==='"'){if(quoted&&text[i+1]==='"'){value+='"';i++}else quoted=!quoted}
+    else if(!quoted&&(c===','||c==='\n')){row.push(value.replace(/\r$/,''));value='';if(c==='\n'){rows.push(row);row=[]}}
+    else value+=c
   }
-
-  values.push(current)
-  return values
+  if(quoted)throw new Error('Unclosed CSV quote')
+  if(value||row.length){row.push(value.replace(/\r$/,''));rows.push(row)}
+  const headers=rows.shift()?.map(h=>h.replace(/^\uFEFF/,''))??[]
+  return rows.filter(r=>r.some(v=>v!=='')).map(r=>{if(r.length!==headers.length)throw new Error('CSV column count mismatch');return Object.fromEntries(headers.map((h,i)=>[h,r[i]]))})
 }
-
-function readCsv(filename) {
-  const fullPath = path.join(sourceDir, filename)
-
-  const lines = fs
-    .readFileSync(fullPath, 'utf8')
-    .replace(/^\uFEFF/, '')
-    .trim()
-    .split(/\r?\n/)
-
-  const headers = parseCsvLine(lines[0])
-
-  return lines.slice(1).map((line) => {
-    const values = parseCsvLine(line)
-
-    return Object.fromEntries(
-      headers.map((header, index) => [header, values[index] ?? ''])
-    )
+const key=g=>`${g.week}:${[g.home.managerId,g.away.managerId].sort().join(':')}`
+export function buildFRBCandidate({base,registry,mappings=[],teamsRows,standingsRows,matchupRows,throughWeek,allowCorrections=false,reason}){
+  if(!Number.isInteger(throughWeek)||throughWeek<(base.completedThroughWeek??base.regularSeasonEndWeek)||throughWeek>base.regularSeasonEndWeek)throw new Error('Provide an explicit nondecreasing --through-week within regular-season bounds')
+  if(base.seasonStatus!=='in_progress')throw new Error('Weekly importer supports existing active seasons; historical changes require separate manual review')
+  const aliases=new Map()
+  for(const m of registry.managers)for(const alias of [m.displayName,...m.aliases]){
+    const normalized=alias.toLowerCase();if(aliases.has(normalized)&&aliases.get(normalized)!==m.id)throw new Error(`Ambiguous manager alias: ${alias}`);aliases.set(normalized,m.id)
+  }
+  const resolve=(source,team)=>{
+    const matches=mappings.filter(m=>m.season===base.season&&(!m.teamName||m.teamName===team)&&(!m.sourceName||m.sourceName===source))
+    if(new Set(matches.map(m=>m.managerId)).size>1)throw new Error('Conflicting hidden manager mappings')
+    const id=matches[0]?.managerId??aliases.get(source.toLowerCase())
+    if(!id||!registry.managers.some(m=>m.id===id))throw new Error(`Unresolved canonical manager: ${source} / ${team}`)
+    return id
+  }
+  const candidate=structuredClone(base)
+  candidate.seasonTeams=teamsRows.filter(r=>r['Seasons Active'].split(',').map(s=>s.trim()).includes(String(base.season))).map(r=>({managerId:resolve(r['Owner Name'],r['Team Name']),sourceManagerName:r['Owner Name'],teamName:r['Team Name'],sourceOwnerId:r['Platform Owner ID']||null}))
+  const original=base.seasonTeams.map(t=>t.managerId).sort(),incoming=candidate.seasonTeams.map(t=>t.managerId).sort()
+  if(JSON.stringify(original)!==JSON.stringify(incoming))throw new Error('Source roster does not match canonical season identities')
+  candidate.standings=standingsRows.filter(r=>Number(r['Season Year'])===base.season).map(r=>({rank:Number(r.Rank),managerId:resolve(r['Owner Name'],r['Team Name']),sourceManagerName:r['Owner Name'],teamName:r['Team Name'],wins:Number(r.Wins),losses:Number(r.Losses),...(r.Ties?.trim()?{ties:Number(r.Ties)}:{}),pointsFor:scoreNumber(r['Points For']),pointsAgainst:scoreNumber(r['Points Against'])})).sort((a,b)=>a.rank-b.rank)
+  const observed=new Map(),scheduled=new Set(base.matchups.map(key))
+  for(const r of matchupRows.filter(r=>Number(r['Season Year'])===base.season)){
+    const week=Number(r['Week Number']),game={week,home:{managerId:resolve(r['Home Owner'],r['Home Team']),sourceManagerName:r['Home Owner'],teamName:r['Home Team']},away:{managerId:resolve(r['Away Owner'],r['Away Team']),sourceManagerName:r['Away Owner'],teamName:r['Away Team']}}
+    const identity=key(game)
+    if(!scheduled.has(identity)||observed.has(identity))throw new Error(`Unknown, duplicate or conflicting source matchup: ${identity}`)
+    if(week<=throughWeek){game.home.score=scoreNumber(r['Home Score']);game.away.score=scoreNumber(r['Away Score'])}
+    else for(const field of ['Home Score','Away Score'])if(r[field]?.trim())scoreNumber(r[field])
+    observed.set(identity,game)
+  }
+  const corrections=[]
+  candidate.matchups=base.matchups.map(g=>{
+    if(g.week>throughWeek)return g
+    const incoming=observed.get(key(g))
+    if(!incoming)throw new Error(`Missing completed result: ${key(g)}`)
+    const sides=new Map([incoming.home,incoming.away].map(s=>[s.managerId,s]))
+    const next={...g,home:{...g.home,...sides.get(g.home.managerId)},away:{...g.away,...sides.get(g.away.managerId)}}
+    if(g.week<=base.completedThroughWeek && (g.home.score!==next.home.score||g.away.score!==next.away.score))corrections.push({week:g.week,home:g.home.managerId,away:g.away.managerId,before:[g.home.score,g.away.score],after:[next.home.score,next.away.score]})
+    return next
   })
+  if(corrections.length&&(!allowCorrections||!reason?.trim()))throw new Error(`Retroactive corrections require --allow-corrections and --reason after review: ${JSON.stringify(corrections)}`)
+  candidate.completedThroughWeek=throughWeek
+  // Preserve status/lifecycle/podium. An FRB podium never finalizes a season.
+  const report=validateSeasonData(candidate,{managerIds:registry.managers.map(m=>m.id)})
+  return {candidate,corrections,report}
 }
-
-function findFile(prefix) {
-  const filename = fs
-    .readdirSync(sourceDir)
-    .find((name) => name.startsWith(prefix) && name.endsWith('.csv'))
-
-  if (!filename) {
-    throw new Error(`Missing ${prefix} CSV in ${sourceDir}`)
-  }
-
-  return filename
+export function runImport(args=process.argv.slice(2)){
+  const {values:v,positionals}=parseArgs({args,allowPositionals:true,options:{root:{type:'string',default:process.cwd()},'source-dir':{type:'string'},'through-week':{type:'string'},out:{type:'string'},'allow-corrections':{type:'boolean',default:false},reason:{type:'string'}}})
+  const root=path.resolve(v.root),season=Number(positionals[0]),source=path.resolve(v['source-dir']??path.join(root,'data-import/frb',positionals[1]??String(season)))
+  const read=f=>parseScoringJSON(fs.readFileSync(path.join(root,f),'utf8'))
+  const base=read(`src/data/history/seasons/${season}.json`),registry=read('src/data/history/managers.json'),mappings=read('src/data/history/frb-hidden-mappings.json').mappings
+  const csv=prefix=>{const files=fs.readdirSync(source).filter(f=>f.startsWith(prefix)&&f.endsWith('.csv'));if(files.length!==1)throw new Error(`Require exactly one ${prefix} CSV`);return parseCsv(fs.readFileSync(path.join(source,files[0]),'utf8'))}
+  const result=buildFRBCandidate({base,registry,mappings,teamsRows:csv('FRB_teams_'),standingsRows:csv('FRB_standings_'),matchupRows:csv('FRB_matchups_'),throughWeek:v['through-week']==null?undefined:Number(v['through-week']),allowCorrections:v['allow-corrections'],reason:v.reason})
+  const out=path.resolve(v.out??`/tmp/clownsters-${season}.candidate.json`),dataRoot=path.join(root,'src/data')
+  const parent=fs.realpathSync(path.dirname(out)),destination=path.join(parent,path.basename(out)),realData=fs.realpathSync(dataRoot)
+  if(destination===realData||destination.startsWith(realData+path.sep)||fs.existsSync(out)&&fs.lstatSync(out).isSymbolicLink())throw new Error('Preview output must be outside canonical data paths and cannot be a symlink')
+  if(fs.existsSync(out)&&fs.statSync(out).nlink>1)throw new Error('Preview output cannot be a hard link')
+  fs.writeFileSync(out,JSON.stringify(result.candidate,null,2)+'\n')
+  console.log(JSON.stringify({out,corrections:result.corrections,...result.report},null,2))
+  return result
 }
-
-const managerRegistry = JSON.parse(
-  fs.readFileSync(managersPath, 'utf8')
-).managers
-const hiddenMappings = JSON.parse(
-  fs.readFileSync(hiddenMappingsPath, 'utf8')
-).mappings
-const aliasMap = new Map()
-
-for (const manager of managerRegistry) {
-  for (const alias of manager.aliases) {
-    aliasMap.set(alias.toLowerCase(), manager.id)
-  }
-}
-
-function resolveManager(sourceName, teamName, recordSeason = season) {
-  const mapping = hiddenMappings.find(
-    (item) =>
-      item.season === recordSeason &&
-      (!item.teamName || item.teamName === teamName) &&
-      (!item.sourceName || item.sourceName === sourceName)
-  )
-
-  if (mapping) {
-    return mapping.managerId
-  }
-
-  if (sourceName === '--Hidden--') {
-    throw new Error(
-      `Unresolved hidden manager: ${recordSeason} / "${teamName}"`
-    )
-  }
-
-  const managerId = aliasMap.get(sourceName.toLowerCase())
-
-  if (!managerId) {
-    throw new Error(
-      `Unresolved manager "${sourceName}" for ${recordSeason} / "${teamName}".`
-    )
-  }
-
-  return managerId
-}
-
-const teamsRows = readCsv(findFile('FRB_teams_'))
-const standingsRows = readCsv(findFile('FRB_standings_'))
-const matchupRows = readCsv(findFile('FRB_matchups_'))
-const championshipRows = readCsv(findFile('FRB_championships_'))
-
-const seasonTeams = teamsRows
-  .filter((row) =>
-    row['Seasons Active']
-      .split(',')
-      .map((value) => value.trim())
-      .includes(String(season))
-  )
-  .map((row) => ({
-    managerId: resolveManager(row['Owner Name'], row['Team Name'], season),
-    sourceManagerName: row['Owner Name'],
-    teamName: row['Team Name'],
-    sourceOwnerId: row['Platform Owner ID'] || null,
-  }))
-
-const standings = standingsRows
-  .filter((row) => Number(row['Season Year']) === season)
-  .map((row) => ({
-    rank: Number(row['Rank']),
-    managerId: resolveManager(row['Owner Name'], row['Team Name'], season),
-    sourceManagerName: row['Owner Name'],
-    teamName: row['Team Name'],
-    wins: Number(row['Wins']),
-    losses: Number(row['Losses']),
-    pointsFor: Number(row['Points For']),
-    pointsAgainst: Number(row['Points Against']),
-  }))
-  .sort((a, b) => a.rank - b.rank)
-
-const matchups = matchupRows
-  .filter((row) => Number(row['Season Year']) === season)
-  .map((row) => ({
-    week: Number(row['Week Number']),
-    home: {
-      managerId: resolveManager(row['Home Owner'], row['Home Team'], season),
-      sourceManagerName: row['Home Owner'],
-      teamName: row['Home Team'],
-      score: Number(row['Home Score']),
-    },
-    away: {
-      managerId: resolveManager(row['Away Owner'], row['Away Team'], season),
-      sourceManagerName: row['Away Owner'],
-      teamName: row['Away Team'],
-      score: Number(row['Away Score']),
-    },
-  }))
-
-const championshipRow = championshipRows.find(
-  (row) => Number(row['Season Year']) === season
-)
-
-if (!championshipRow) {
-  throw new Error(`No championship record found for ${season}`)
-}
-
-const hasCompletedPodium =
-  championshipRow['1st Place Owner'] &&
-  championshipRow['1st Place Team'] &&
-  championshipRow['2nd Place Owner'] &&
-  championshipRow['2nd Place Team'] &&
-  championshipRow['3rd Place Owner'] &&
-  championshipRow['3rd Place Team']
-
-const podium = hasCompletedPodium
-  ? {
-      champion: {
-        managerId: resolveManager(
-          championshipRow['1st Place Owner'],
-          championshipRow['1st Place Team'],
-          season
-        ),
-        sourceManagerName: championshipRow['1st Place Owner'],
-        teamName: championshipRow['1st Place Team'],
-      },
-      runnerUp: {
-        managerId: resolveManager(
-          championshipRow['2nd Place Owner'],
-          championshipRow['2nd Place Team'],
-          season
-        ),
-        sourceManagerName: championshipRow['2nd Place Owner'],
-        teamName: championshipRow['2nd Place Team'],
-      },
-      thirdPlace: {
-        managerId: resolveManager(
-          championshipRow['3rd Place Owner'],
-          championshipRow['3rd Place Team'],
-          season
-        ),
-        sourceManagerName: championshipRow['3rd Place Owner'],
-        teamName: championshipRow['3rd Place Team'],
-      },
-    }
-  : null
-const seasonStatus = podium ? 'complete' : 'in_progress'
-
-const completedThroughWeek = Math.max(
-  ...standings.map((standing) => standing.wins + standing.losses)
-)
-
-const regularSeasonWeeks =
-  seasonStatus === 'in_progress' && season === 2026
-    ? 14
-    : completedThroughWeek
-
-const firstMatchupWeek = Math.min(
-  ...matchups.map((matchup) => matchup.week)
-)
-
-const regularSeasonStartWeek = firstMatchupWeek
-const regularSeasonEndWeek =
-  regularSeasonStartWeek + regularSeasonWeeks - 1
-
-const normalized = {
-  season,
-  source: {
-    provider: 'Fantasy Record Book',
-    importedFrom: 'FRB CSV export',
-  },
-  seasonStatus,
-  completedThroughWeek,
-  regularSeasonWeeks,
-  regularSeasonStartWeek,
-  regularSeasonEndWeek,
-  seasonTeams,
-  standings,
-  matchups,
-  podium,
-}
-
-fs.mkdirSync(outputDir, { recursive: true })
-
-const outputPath = path.join(outputDir, `${season}.json`)
-
-fs.writeFileSync(
-  outputPath,
-  `${JSON.stringify(normalized, null, 2)}\n`
-)
-
-console.log(`Imported ${season}`)
-console.log(`Season teams: ${seasonTeams.length}`)
-console.log(`Standings: ${standings.length}`)
-console.log(`Matchups: ${matchups.length}`)
-console.log(`Regular-season weeks: ${regularSeasonWeeks}`)
-console.log(`Output: ${outputPath}`)
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){try{runImport()}catch(e){console.error(e.message);process.exitCode=1}}
