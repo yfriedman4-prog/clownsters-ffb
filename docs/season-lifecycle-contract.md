@@ -81,3 +81,12 @@ change. Any later revision invalidates replay. After exact rollback, separately
 reviewed reapplication creates a new audit transaction at v2 revision 1, retaining
 all earlier records; migration identity remains a deterministic byte-pair identity,
 not a substitute for the current audit head or authorization.
+
+Evidence is part of replay equality. A real evidence-only revision persists at
+previous revision +1 under normal review/artifact/assertion checks; identical
+content is a no-op and keeps the previous revision. Publication records retain
+both snapshots and classify the change. Verified qualification changes remain
+lifecycle evidence, not score changes. Contradictory/missing-authority evidence
+rejects, and finalized provenance changes require `amend_finalized` with reason.
+No evidence revision implicitly certifies/finalizes or grants podium eligibility.
+Any such later publication blocks an old migration replay or reverse migration.

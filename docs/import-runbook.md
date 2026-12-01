@@ -180,3 +180,27 @@ is a **new reviewed transaction**, not a no-op. It starts v2 revision 1 again,
 keeps the same deterministic migration identity for the same source/target
 bytes, and records a new parent-linked publication. The old review cannot be
 reused because the audit head changed. Prior migration/rollback records remain.
+
+### Evidence-only revisions
+
+Replay equality includes **all evidence**, excluding only the revision counter.
+Preview `changeKind` distinguishes statistical, lifecycle, evidence_only,
+metadata and identical requests. Changed sourceRevision, artifact/provenance or
+assertions under existing evidence IDs are not silently discarded. Any real
+change requires the next revision; a truly identical request (including a
+proposed +1 revision with unchanged content) remains a no-op at the old revision.
+A no-op preview emits review diagnostics but creates no before-image archive;
+no-op apply creates no canonical write, audit record or provenance entry.
+
+A normalized evidence-only candidate follows the same reviewed import commands
+and actual artifact verification as result imports. Missing manual approvals,
+stale/mismatched assertion facts, altered source bytes, unbound reviews and stale
+revisions reject. A valid matching digest is not independent authorization: the
+operator still reviews authoritative evidence and fills the separate real review.
+For finalized seasons use `amend_finalized` with a reason and renewed dependent
+evidence when applicable; ordinary imports, even provenance updates, cannot
+bypass that workflow. Qualification changes need matching verified qualification
+assertions; appearances still require regular certification. Evidence updates
+alone do not change lifecycle flags, certify/finalize seasons or grant podiums.
+Every applied evidence revision retains the old and new bytes and review in the
+audit chain, and invalidates a prior migration's rollback/replay eligibility.

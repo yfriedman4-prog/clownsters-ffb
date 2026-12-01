@@ -23,7 +23,7 @@ export function verifyArtifacts(s,artifactsRoot) {
   if(fileHash(fs.readFileSync(actual))!==e.artifactSha256)fail(`evidence ${id}: artifact hash mismatch (${e.artifactRef})`)
  }
 }
-const semantic=s=>{if(!s)return null;const {revision:ignoredRevision,evidence:ignoredEvidence,...facts}=s;void ignoredRevision;void ignoredEvidence;return digest(facts)}
+const semantic=s=>{if(!s)return null;const {revision:ignoredRevision,...facts}=s;void ignoredRevision;return digest(facts)}
 export function assertTransition(before,after,{operation,reason,migrationReplay=false}={}) {
  const actions=['initialize','import_results','migrate','certify_regular','start_postseason','finalize','amend_finalized']
  if(!actions.includes(operation))fail(`unsupported operation ${operation}`)
@@ -70,7 +70,7 @@ export function prepareImport(root,candidate,{operation='import_results',reason,
  const files=[{file,before:previousBytes,after:replay?previousBytes:seasonBytes(actual)}]
  if(registryCandidate)files.unshift({file:'src/data/history/managers.json',before:fs.readFileSync(path.join(root,'src/data/history/managers.json'),'utf8'),after:seasonBytes(registry)})
  const audit=auditState(root,actual.season)
- return {auditHead:audit.head,auditCount:audit.records.length,migrationId:replayRecord?.migrationId??(operation==='migrate'?migrationIdentity(actual.season,fileHash(previousBytes),fileHash(files.at(-1).after)):null),operation,reason:reason??null,season:actual.season,expectedRevision:before?.revision??null,baseSha256:previousBytes==null?null:fileHash(previousBytes),candidateSha256:fileHash(files.at(-1).after),noop:files.every(f=>f.before===f.after),corrections:changes,report,beforeReport:before?validateSeasonData(before,{managerIds}):null,files,registryBaseSha256:fileHash(fs.readFileSync(path.join(root,'src/data/history/managers.json'))),registryCandidateSha256:registryCandidate?fileHash(seasonBytes(registry)):null,artifactsRoot,root}
+ return {changeKind:classifyChange(before,next),auditHead:audit.head,auditCount:audit.records.length,migrationId:replayRecord?.migrationId??(operation==='migrate'?migrationIdentity(actual.season,fileHash(previousBytes),fileHash(files.at(-1).after)):null),operation,reason:reason??null,season:actual.season,expectedRevision:before?.revision??null,baseSha256:previousBytes==null?null:fileHash(previousBytes),candidateSha256:fileHash(files.at(-1).after),noop:files.every(f=>f.before===f.after),corrections:changes,report,beforeReport:before?validateSeasonData(before,{managerIds}):null,files,registryBaseSha256:fileHash(fs.readFileSync(path.join(root,'src/data/history/managers.json'))),registryCandidateSha256:registryCandidate?fileHash(seasonBytes(registry)):null,artifactsRoot,root}
 }
 export function writeImportPreview(plan,out) {
  out=path.resolve(out);if(out===path.join(plan.root,'src')||out.startsWith(`${path.join(plan.root,'src')}${path.sep}`))fail('Review artifacts must be outside src; preview files must never enter the application data glob')
@@ -78,7 +78,7 @@ export function writeImportPreview(plan,out) {
  const realOut=fs.realpathSync(out),sourceRoot=fs.realpathSync(path.join(plan.root,'src'));if(realOut===sourceRoot||realOut.startsWith(`${sourceRoot}${path.sep}`))fail('Review artifacts must be outside src, including through symlinks')
  const candidate=path.join(out,`${plan.season}.candidate.json`);fs.writeFileSync(candidate,plan.files.at(-1).after)
  const diffs=[]
- for(const [i,f]of plan.files.entries()){const a=path.join(out,`${i}.before`),b=path.join(out,`${i}.after`);fs.writeFileSync(a,f.before??'');fs.writeFileSync(b,f.after);const r=spawnSync('diff',['-u','--label',`a/${f.file}`,'--label',`b/${f.file}`,a,b],{encoding:'utf8'});if(r.status>1||r.error)fail('cannot create review diff');diffs.push(r.stdout);if(f.before!==null){const archive=path.join(out,`before-${fileHash(f.before)}.json`);if(fs.existsSync(archive)&&fileHash(fs.readFileSync(archive))!==fileHash(f.before))fail('immutable before-image archive conflict');if(!fs.existsSync(archive))fs.writeFileSync(archive,f.before)};fs.unlinkSync(a);fs.unlinkSync(b)}
+ for(const [i,f]of plan.files.entries()){const a=path.join(out,`${i}.before`),b=path.join(out,`${i}.after`);fs.writeFileSync(a,f.before??'');fs.writeFileSync(b,f.after);const r=spawnSync('diff',['-u','--label',`a/${f.file}`,'--label',`b/${f.file}`,a,b],{encoding:'utf8'});if(r.status>1||r.error)fail('cannot create review diff');diffs.push(r.stdout);if(f.before!==null&&!plan.noop){const archive=path.join(out,`before-${fileHash(f.before)}.json`);if(fs.existsSync(archive)&&fileHash(fs.readFileSync(archive))!==fileHash(f.before))fail('immutable before-image archive conflict');if(!fs.existsSync(archive))fs.writeFileSync(archive,f.before)};fs.unlinkSync(a);fs.unlinkSync(b)}
  fs.writeFileSync(path.join(out,'canonical.diff'),diffs.join('\n'))
  const {files,root,artifactsRoot,...receipt}=plan;void files;void root;void artifactsRoot
  fs.writeFileSync(path.join(out,'review.template.json'),seasonBytes({auditHead:plan.auditHead,migrationId:plan.migrationId,operation:plan.operation,season:plan.season,expectedRevision:plan.expectedRevision,baseSha256:plan.baseSha256,candidateSha256:plan.candidateSha256,registryBaseSha256:plan.registryBaseSha256,registryCandidateSha256:plan.registryCandidateSha256,sourceManifestSha256:plan.sourceArtifacts?.length?digest(plan.sourceArtifacts):null,approvedBy:null,approvedAt:null,reason:plan.reason,allowCorrections:false,offline:false}));
@@ -160,4 +160,15 @@ function verifiedMigrationReplay(root,candidate){
  const current=fs.readFileSync(path.join(root,`src/data/history/seasons/${candidate.season}.json`),'utf8')
  if(!last||last.operation!=='migrate'||last.afterHash!==targetHash||fileHash(current)!==last.afterHash)fail('stale or conflicting migration replay: verified migrated state no longer current')
  return last
+}
+
+export function classifyChange(before,after){
+ if(!before)return 'initialization'
+ if(semantic(before)===semantic(after))return 'identical'
+ const statistics=s=>({games:s.matchups.map(g=>({...resultFacts({...g,id:g.id??matchupIdentity(s.season,g)}),status:g.status??(g.week<=s.completedThroughWeek?'completed':'scheduled')})),standings:s.standings.map(r=>({managerId:r.managerId,wins:r.wins,losses:r.losses,ties:r.ties,games:r.games,pointsFor:r.pointsFor,pointsAgainst:r.pointsAgainst}))})
+ if(digest(statistics(before))!==digest(statistics(after)))return 'statistical'
+ const lifecycleFacts=s=>({lifecycle:s.lifecycle,qualification:s.playoffQualification,podium:s.podium,placements:s.postseasonResults,standingsVerification:s.regularStandingsVerification})
+ if(digest(lifecycleFacts(before))!==digest(lifecycleFacts(after)))return 'lifecycle'
+ if(digest(before.evidence??null)!==digest(after.evidence??null))return 'evidence_only'
+ return 'metadata'
 }
