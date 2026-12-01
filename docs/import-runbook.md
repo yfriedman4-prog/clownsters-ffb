@@ -185,7 +185,7 @@ reused because the audit head changed. Prior migration/rollback records remain.
 
 Replay equality includes **all evidence**, excluding only the revision counter.
 Preview `changeKind` distinguishes statistical, lifecycle, evidence_only,
-metadata and identical requests. Changed sourceRevision, artifact/provenance or
+metadata and identical requests; schema migrations have their own schema_migration label (not a statistical correction). Changed sourceRevision, artifact/provenance or
 assertions under existing evidence IDs are not silently discarded. Any real
 change requires the next revision; a truly identical request (including a
 proposed +1 revision with unchanged content) remains a no-op at the old revision.

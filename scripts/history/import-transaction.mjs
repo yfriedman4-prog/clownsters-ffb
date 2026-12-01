@@ -165,6 +165,7 @@ function verifiedMigrationReplay(root,candidate){
 export function classifyChange(before,after){
  if(!before)return 'initialization'
  if(semantic(before)===semantic(after))return 'identical'
+ if(before.schemaVersion!==after.schemaVersion)return 'schema_migration'
  const statistics=s=>({games:s.matchups.map(g=>({...resultFacts({...g,id:g.id??matchupIdentity(s.season,g)}),status:g.status??(g.week<=s.completedThroughWeek?'completed':'scheduled')})),standings:s.standings.map(r=>({managerId:r.managerId,wins:r.wins,losses:r.losses,ties:r.ties,games:r.games,pointsFor:r.pointsFor,pointsAgainst:r.pointsAgainst}))})
  if(digest(statistics(before))!==digest(statistics(after)))return 'statistical'
  const lifecycleFacts=s=>({lifecycle:s.lifecycle,qualification:s.playoffQualification,podium:s.podium,placements:s.postseasonResults,standingsVerification:s.regularStandingsVerification})
