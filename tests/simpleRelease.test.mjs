@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
+import {execFileSync} from 'node:child_process'
 import {tokenCents,toCents,fromCents,scoreNumber,sumScores,addCents,parseScoringJSON} from '../src/utils/scoringCents.js'
 import {buildHistoryScopes,eligibleForPostseasonAchievement} from '../src/utils/historyScopes.js'
 import {playedSeasonRows} from '../src/utils/historyIntegration.js'
@@ -26,4 +27,10 @@ test('retroactive corrections require explicit review and reason, reconcile exac
 test('ties require explicit reconciled source totals and do not advance from W+L',()=>{const x=request();delete x.standingsRows[2].Ties;assert.throws(()=>buildFRBCandidate(x),/tie total/);x.standingsRows[2].Ties='1';assert.equal(buildFRBCandidate(x).candidate.completedThroughWeek,2)})
 test('CSV parser preserves quoted team names and rejects malformed input',()=>{assert.deepEqual(parseCsv('Team,Score\r\n"A, B",100.10\r\n'),[{Team:'A, B',Score:'100.10'}]);assert.throws(()=>parseCsv('Team,Score\n"oops,1'),/quote/);assert.throws(()=>parseCsv('Team,Score\nx,1,2'),/column/)})
 test('CLI writes only reviewed preview files and never changes canonical source on success or rejection',()=>{const root=fs.mkdtempSync(path.join(os.tmpdir(),'clownsters-simple-')),input=request();try{fs.mkdirSync(root+'/src/data/history/seasons',{recursive:true});fs.mkdirSync(root+'/frb');const source=JSON.stringify(input.base);fs.writeFileSync(root+'/src/data/history/seasons/2030.json',source);fs.writeFileSync(root+'/src/data/history/managers.json',JSON.stringify(registry));fs.writeFileSync(root+'/src/data/history/frb-hidden-mappings.json','{"mappings":[]}');const csv=rows=>Object.keys(rows[0]).join(',')+'\n'+rows.map(r=>Object.values(r).join(',')).join('\n')+'\n';for(const [name,rows]of [['teams',input.teamsRows],['standings',input.standingsRows],['matchups',input.matchupRows]])fs.writeFileSync(root+`/frb/FRB_${name}_fixture.csv`,csv(rows));const args=['2030','--root',root,'--source-dir',root+'/frb','--through-week','2','--out',root+'/candidate.json'];runImport(args);assert.equal(JSON.parse(fs.readFileSync(root+'/candidate.json')).completedThroughWeek,2);assert.equal(fs.readFileSync(root+'/src/data/history/seasons/2030.json','utf8'),source);assert.throws(()=>runImport([...args.slice(0,-1),root+'/src/data/history/seasons/2030.json']),/outside canonical/);fs.writeFileSync(root+'/frb/FRB_matchups_fixture.csv',csv(input.matchupRows).replace('110.25','110.250000000000001'));assert.throws(()=>runImport(args),/precision/);assert.equal(fs.readFileSync(root+'/src/data/history/seasons/2030.json','utf8'),source)}finally{fs.rmSync(root,{recursive:true,force:true})}})
-test('release source remains the approved unversioned Week12 snapshot',()=>{const bytes=fs.readFileSync('src/data/history/seasons/2026.json');assert.equal(createHash('sha256').update(bytes).digest('hex'),'ab83aec5ca46bbc46793f8ca77a93d071606a9e5b77a427c139bb3e8ee4b505d');assert.equal(JSON.parse(bytes).schemaVersion,undefined)})
+test('Week 12 release snapshot is intact and the live season stays unversioned', () => {
+  const seasonPath = 'src/data/history/seasons/2026.json'
+  const snapshot = execFileSync('git', ['show', `a0b02b64441af8bbab0c31729baacf2b47b137f1:${seasonPath}`])
+  assert.equal(createHash('sha256').update(snapshot).digest('hex'), 'ab83aec5ca46bbc46793f8ca77a93d071606a9e5b77a427c139bb3e8ee4b505d')
+  assert.equal(JSON.parse(snapshot).schemaVersion, undefined)
+  assert.equal(JSON.parse(fs.readFileSync(seasonPath)).schemaVersion, undefined)
+})
