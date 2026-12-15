@@ -1,4 +1,5 @@
 /** Playwright + Chromium navigation QA. Run with PLAYWRIGHT_MODULE as documented in playoffMatchupViews.mjs. */
+import { useWeek10 } from './useWeek10.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE??'playwright')
@@ -8,6 +9,7 @@ const pages={current:[['dashboard','Dashboard'],['standings','Standings'],['matc
 try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],overflow=[]
  page.on('pageerror',e=>errors.push(e.message))
+ await useWeek10(page)
  await page.goto(process.env.BASE_URL??'http://127.0.0.1:5173/')
  const section=mode=>page.getByRole('button',{name:mode==='current'?'Current Season':'League History',exact:true})
  for(const width of [1440,1366,768,390,320]){
@@ -69,7 +71,7 @@ try{
  assert.equal(await page.getByRole('navigation').getByRole('button',{name:'Managers',exact:true}).getAttribute('aria-current'),'page')
  // Long mobile labels can be scrolled without widening the document.
  const mobile=await browser.newContext({viewport:{width:320,height:844},isMobile:true,hasTouch:true})
- const touch=await mobile.newPage();await touch.goto(process.env.BASE_URL??'http://127.0.0.1:5173/')
+ const touch=await mobile.newPage();await useWeek10(touch);await touch.goto(process.env.BASE_URL??'http://127.0.0.1:5173/')
  const rail=touch.getByRole('navigation');assert.ok(await rail.evaluate(e=>e.scrollWidth>e.clientWidth))
  const cdp=await mobile.newCDPSession(touch),bounds=await rail.boundingBox(),y=bounds.y+bounds.height/2
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:280,y}]})

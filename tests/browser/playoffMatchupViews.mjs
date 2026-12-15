@@ -2,9 +2,10 @@
  * Example: PLAYWRIGHT_MODULE=/tmp/playoff-browser/node_modules/playwright/index.mjs node tests/browser/playoffMatchupViews.mjs
  * BASE_URL, CHROMIUM_PATH and ARTIFACT_DIR may override local defaults.
  */
+import { useWeek10 } from './useWeek10.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { activeSeason as season, remainingFixtures } from '../playoffFixtures.mjs'
+import { week10Season as season, remainingFixtures } from '../playoffFixtures.mjs'
 
 const remaining = remainingFixtures(season)
 const weeks = [...new Set(remaining.map(game => game.week))]
@@ -26,6 +27,7 @@ try {
    terminate(){this.wasTerminated=true;return super.terminate()}
   }
  })
+ await useWeek10(page)
  await page.goto(base)
  await page.getByRole('button',{name:'Playoff Scenarios',exact:true}).click()
  // Switching while loading cannot enqueue another batch.
@@ -95,6 +97,7 @@ try {
  assert.ok(!(await page.locator('.playoff-page').textContent()).includes('STALE WORKER RESULT'))
  assert.ok(await page.evaluate(()=>window.__workers.some(w=>w.wasTerminated)))
  await page.getByRole('button',{name:'Midseason Report',exact:true}).click();await page.locator('.midseason-report').waitFor()
+ assert.match(await page.locator('.dashboard').textContent(), /frozen snapshot after Week 7/)
  await page.getByRole('button',{name:'League History',exact:true}).click();await page.getByRole('button',{name:'Managers',exact:true}).click();await page.getByRole('button',{name:'H2H Matrix',exact:true}).waitFor()
  assert.deepEqual(errors,[])
  const report={currentWorkerMs:currentRuntime,viewSwitchAdditionalRequests:0,widths:[320,390,768,1366,1440],keyboard:'Space selects views; Enter toggles Advanced Analysis',result:'passed'}
