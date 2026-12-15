@@ -4,6 +4,7 @@ import { validateSeason } from '../src/utils/playoffs/seasonState.js'
 import { rankTeams } from '../src/utils/playoffs/ranking.js'
 import { simulatePlayoffs } from '../src/utils/playoffs/simulation.js'
 import { activeSeason as season, remainingFixtures, week10Season } from './playoffFixtures.mjs'
+import { playoffRules } from '../src/config/playoffs2026.js'
 test('current state reconciles scores, records and complete remaining schedule', () => {
   const state = validateSeason(season)
   const completed = season.matchups.filter(g => g.week <= season.completedThroughWeek)
@@ -33,8 +34,8 @@ test('invalid scores, records, identities and schedule are rejected; future plac
   for (const mutate of [s => s.matchups.pop(), s => {s.matchups[0].home.score = null}, s => {s.matchups[0].home.score = Infinity}, s => {s.standings[0].pointsFor++}, s => {s.matchups[0].home.managerId = 'unknown'}, s => {s.matchups[0].home.managerId = s.matchups[0].away.managerId}, s => {s.standings[0].managerId = s.standings[1].managerId}]) {
     const copy = structuredClone(season); mutate(copy); assert.throws(() => validateSeason(copy))
   }
-  const copy = structuredClone(season); copy.matchups.find(g => g.week === season.completedThroughWeek + 1).home.score = null
-  assert.deepEqual(validateSeason(copy), validateSeason(season))
+  const copy = structuredClone(week10Season); copy.matchups.find(g => g.week === week10Season.completedThroughWeek + 1).home.score = null
+  assert.deepEqual(validateSeason(copy), validateSeason(week10Season))
   copy.matchups[0].home.score = copy.matchups[0].away.score
   assert.throws(() => validateSeason(copy), /tie requires/)
 })
@@ -90,4 +91,15 @@ test('completed season with exact PF ties bounds qualification, byes and seed di
 test('simulation options are validated', () => {
   for (const iterations of [0, -1, 1.5, 100001]) assert.throws(() => simulatePlayoffs(season, {iterations}))
   assert.throws(() => simulatePlayoffs(season, {seed: -1}))
+})
+
+test('2026 regular-season results determine all six seeds and both byes', () => {
+  const { teams, remaining } = validateSeason(season)
+  assert.equal(remaining.length, 0)
+  const ranked = rankTeams(teams)
+  assert.ok(ranked.every(team => team.seedMin === team.seedMax))
+  const ids = ranked.map(team => team.managerId)
+  assert.deepEqual(ids, season.standings.map(team => team.managerId))
+  assert.deepEqual(ids.slice(0, playoffRules.berths), ['yaakov', 'finn', 'max', 'reoven', 'yaron', 'halpert'])
+  assert.deepEqual(ids.slice(0, playoffRules.byes), ['yaakov', 'finn'])
 })

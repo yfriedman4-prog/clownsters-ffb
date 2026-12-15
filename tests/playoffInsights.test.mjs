@@ -6,7 +6,7 @@ import { simulatePlayoffs } from '../src/utils/playoffs/simulation.js'
 import { validateSeason } from '../src/utils/playoffs/seasonState.js'
 import { rankTeams } from '../src/utils/playoffs/ranking.js'
 import { selectStorylines, analyzeKeyMatchups, samplingInterval } from '../src/utils/playoffs/raceInsights.js'
-import { activeSeason, remainingFixtures, week10Season as season } from './playoffFixtures.mjs'
+import { remainingFixtures, week10Season as season } from './playoffFixtures.mjs'
 test('unconditioned baseline is identical to validated v1 for identical seed and count', async()=>{
   let old=execFileSync('git',['show','e720dd4:src/utils/playoffs/simulation.js']).toString()
   for(const [relative,url] of [['../../config/playoffs2026.js',new URL('../src/config/playoffs2026.js',import.meta.url)],['./seasonState.js',new URL('../src/utils/playoffs/seasonState.js',import.meta.url)],['./ranking.js',new URL('../src/utils/playoffs/ranking.js',import.meta.url)]]) old=old.replace(relative,url.href)
@@ -44,8 +44,8 @@ test('storylines select strongest outsider, weakest qualifier and postseason-rel
   for(const r of results){r.expectedSeedMin=12;r.expectedSeedMax=12}
   assert.ok(!selectStorylines(rows,results).some(s=>s.type==='Projected-Seed Riser'))
 })
-test('all actual remaining games ranked by documented impact with reproducible uncertainty',()=>{
-  const season=activeSeason,expected=remainingFixtures(season),progress=[]
+test('all Week 10 snapshot remaining games ranked by documented impact with reproducible uncertainty',()=>{
+  const expected=remainingFixtures(season),progress=[]
   const before=JSON.stringify(season)
   const report=analyzeKeyMatchups(season,{iterations:100,seed:42},n=>progress.push(n))
   assert.equal(report.games.length,expected.length);assert.equal(progress.at(-1),expected.length)

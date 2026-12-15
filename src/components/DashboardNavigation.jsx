@@ -1,6 +1,6 @@
 import { useEffect,useRef } from 'react'
-import { navigationPages } from '../utils/navigation.js'
-export default function DashboardNavigation({ mode,page,onModeChange,onPageChange }) {
+import { visibleNavigationPages } from '../utils/navigation.js'
+export default function DashboardNavigation({ season,mode,page,onModeChange,onPageChange }) {
   const navigation=useRef(null)
   useEffect(()=>{
     const bar=navigation.current,item=bar?.querySelector('[aria-current="page"]')
@@ -14,6 +14,6 @@ export default function DashboardNavigation({ mode,page,onModeChange,onPageChang
     <header className="primary-header"><div className="header-brand"><div className="brand">🏈 CLOWNSTERS FFB</div><div className="subtitle">Fantasy Football League</div></div>
       <div className="mode-switcher" role="group" aria-label="League section">{[['current','Current Season'],['history','League History']].map(([id,label])=><button type="button" key={id} className={`mode-button ${mode===id?'active':''}`} aria-pressed={mode===id} onClick={()=>onModeChange(id)}>{label}</button>)}</div>
     </header>
-    <nav className="secondary-navigation" aria-label={`${mode==='current'?'Current Season':'League History'} pages`} ref={navigation}>{navigationPages[mode].map(([id,label])=><button type="button" key={id} className={`nav-item ${page===id?'active':''}`} aria-current={page===id?'page':undefined} onClick={()=>onPageChange(id)}>{label}</button>)}</nav>
+    <nav className="secondary-navigation" aria-label={`${mode==='current'?'Current Season':'League History'} pages`} ref={navigation}>{visibleNavigationPages(mode, season).map(([id,label])=><button type="button" key={id} className={`nav-item ${page===id?'active':''}`} aria-current={page===id?'page':undefined} onClick={()=>onPageChange(id)}>{label}</button>)}</nav>
   </>
 }

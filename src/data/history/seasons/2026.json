@@ -5,7 +5,7 @@
     "importedFrom": "FRB CSV export"
   },
   "seasonStatus": "in_progress",
-  "completedThroughWeek": 13,
+  "completedThroughWeek": 14,
   "regularSeasonWeeks": 14,
   "regularSeasonStartWeek": 1,
   "regularSeasonEndWeek": 14,
@@ -86,33 +86,33 @@
   "standings": [
     {
       "rank": 0,
-      "managerId": "max",
-      "sourceManagerName": "Max",
-      "teamName": "mongrel",
-      "wins": 9,
-      "losses": 4,
-      "pointsFor": 1880.56,
-      "pointsAgainst": 1671.28
+      "managerId": "yaakov",
+      "sourceManagerName": "Yaakov",
+      "teamName": "Couchpotatoes",
+      "wins": 12,
+      "losses": 2,
+      "pointsFor": 2110.14,
+      "pointsAgainst": 1732.84
     },
     {
       "rank": 0,
       "managerId": "finn",
       "sourceManagerName": "Michael",
       "teamName": "Pukaluxklan",
-      "wins": 9,
+      "wins": 10,
       "losses": 4,
-      "pointsFor": 1925.96,
-      "pointsAgainst": 1696.2
+      "pointsFor": 2098.64,
+      "pointsAgainst": 1843.88
     },
     {
       "rank": 0,
-      "managerId": "alex",
-      "sourceManagerName": "Alex",
-      "teamName": "Likely Injured",
-      "wins": 4,
-      "losses": 9,
-      "pointsFor": 1457.26,
-      "pointsAgainst": 1575.38
+      "managerId": "max",
+      "sourceManagerName": "Max",
+      "teamName": "mongrel",
+      "wins": 9,
+      "losses": 5,
+      "pointsFor": 2028.24,
+      "pointsAgainst": 1843.96
     },
     {
       "rank": 0,
@@ -120,69 +120,19 @@
       "sourceManagerName": "Reoven",
       "teamName": "Reoven's Rad Team",
       "wins": 9,
-      "losses": 4,
-      "pointsFor": 1811.3,
-      "pointsAgainst": 1854.1
-    },
-    {
-      "rank": 0,
-      "managerId": "yaakov",
-      "sourceManagerName": "Yaakov",
-      "teamName": "Couchpotatoes",
-      "wins": 11,
-      "losses": 2,
-      "pointsFor": 1964.6,
-      "pointsAgainst": 1633.88
+      "losses": 5,
+      "pointsFor": 1917.98,
+      "pointsAgainst": 1985.48
     },
     {
       "rank": 0,
       "managerId": "yaron",
       "sourceManagerName": "Rones1992",
       "teamName": "ZDAWG",
-      "wins": 8,
+      "wins": 9,
       "losses": 5,
-      "pointsFor": 1704.52,
-      "pointsAgainst": 1660.38
-    },
-    {
-      "rank": 0,
-      "managerId": "yair",
-      "sourceManagerName": "Slimbig",
-      "teamName": "Herbo",
-      "wins": 2,
-      "losses": 11,
-      "pointsFor": 1613.78,
-      "pointsAgainst": 1707.76
-    },
-    {
-      "rank": 0,
-      "managerId": "jeff",
-      "sourceManagerName": "Jeffrey",
-      "teamName": "The Injured Reserves",
-      "wins": 3,
-      "losses": 10,
-      "pointsFor": 1433.88,
-      "pointsAgainst": 1681.06
-    },
-    {
-      "rank": 0,
-      "managerId": "hasten",
-      "sourceManagerName": "Joseph",
-      "teamName": "Cee Deez Nuts",
-      "wins": 5,
-      "losses": 8,
-      "pointsFor": 1624.12,
-      "pointsAgainst": 1762.24
-    },
-    {
-      "rank": 0,
-      "managerId": "kotsias",
-      "sourceManagerName": "Daniel",
-      "teamName": "The Dearborn Squad",
-      "wins": 6,
-      "losses": 7,
-      "pointsFor": 1695.6,
-      "pointsAgainst": 1786.9
+      "pointsFor": 1835.9,
+      "pointsAgainst": 1767.06
     },
     {
       "rank": 0,
@@ -190,19 +140,69 @@
       "sourceManagerName": "Jonathon H",
       "teamName": "Penny pinchers",
       "wins": 7,
-      "losses": 6,
-      "pointsFor": 1785.1,
-      "pointsAgainst": 1679.1
+      "losses": 7,
+      "pointsFor": 1912.54,
+      "pointsAgainst": 1841.24
+    },
+    {
+      "rank": 0,
+      "managerId": "kotsias",
+      "sourceManagerName": "Daniel",
+      "teamName": "The Dearborn Squad",
+      "wins": 7,
+      "losses": 7,
+      "pointsFor": 1857.74,
+      "pointsAgainst": 1914.34
     },
     {
       "rank": 0,
       "managerId": "jeremy",
       "sourceManagerName": "Jeremy",
       "teamName": "Team Sandwich Club",
-      "wins": 5,
+      "wins": 6,
       "losses": 8,
-      "pointsFor": 1559.88,
-      "pointsAgainst": 1748.28
+      "pointsFor": 1720.02,
+      "pointsAgainst": 1890.62
+    },
+    {
+      "rank": 0,
+      "managerId": "hasten",
+      "sourceManagerName": "Joseph",
+      "teamName": "Cee Deez Nuts",
+      "wins": 5,
+      "losses": 9,
+      "pointsFor": 1708.18,
+      "pointsAgainst": 1892.3
+    },
+    {
+      "rank": 0,
+      "managerId": "alex",
+      "sourceManagerName": "Alex",
+      "teamName": "Likely Injured",
+      "wins": 5,
+      "losses": 9,
+      "pointsFor": 1587.32,
+      "pointsAgainst": 1659.44
+    },
+    {
+      "rank": 0,
+      "managerId": "jeff",
+      "sourceManagerName": "Jeffrey",
+      "teamName": "The Injured Reserves",
+      "wins": 3,
+      "losses": 11,
+      "pointsFor": 1576.22,
+      "pointsAgainst": 1841.2
+    },
+    {
+      "rank": 0,
+      "managerId": "yair",
+      "sourceManagerName": "Slimbig",
+      "teamName": "Herbo",
+      "wins": 2,
+      "losses": 12,
+      "pointsFor": 1712.74,
+      "pointsAgainst": 1853.3
     }
   ],
   "matchups": [
@@ -1382,13 +1382,13 @@
         "managerId": "finn",
         "sourceManagerName": "Michael",
         "teamName": "Pukaluxklan",
-        "score": 0
+        "score": 172.68
       },
       "away": {
         "managerId": "max",
         "sourceManagerName": "Max",
         "teamName": "mongrel",
-        "score": 0
+        "score": 147.68
       }
     },
     {
@@ -1397,13 +1397,13 @@
         "managerId": "hasten",
         "sourceManagerName": "Joseph",
         "teamName": "Cee Deez Nuts",
-        "score": 0
+        "score": 84.06
       },
       "away": {
         "managerId": "alex",
         "sourceManagerName": "Alex",
         "teamName": "Likely Injured",
-        "score": 0
+        "score": 130.06
       }
     },
     {
@@ -1412,13 +1412,13 @@
         "managerId": "jeff",
         "sourceManagerName": "Jeffrey",
         "teamName": "The Injured Reserves",
-        "score": 0
+        "score": 142.34
       },
       "away": {
         "managerId": "jeremy",
         "sourceManagerName": "Jeremy",
         "teamName": "Team Sandwich Club",
-        "score": 0
+        "score": 160.14
       }
     },
     {
@@ -1427,13 +1427,13 @@
         "managerId": "yaakov",
         "sourceManagerName": "Yaakov",
         "teamName": "Couchpotatoes",
-        "score": 0
+        "score": 145.54
       },
       "away": {
         "managerId": "yair",
         "sourceManagerName": "Slimbig",
         "teamName": "Herbo",
-        "score": 0
+        "score": 98.96
       }
     },
     {
@@ -1442,13 +1442,13 @@
         "managerId": "yaron",
         "sourceManagerName": "Rones1992",
         "teamName": "ZDAWG",
-        "score": 0
+        "score": 131.38
       },
       "away": {
         "managerId": "reoven",
         "sourceManagerName": "Reoven",
         "teamName": "Reoven's Rad Team",
-        "score": 0
+        "score": 106.68
       }
     },
     {
@@ -1457,13 +1457,13 @@
         "managerId": "halpert",
         "sourceManagerName": "Jonathon H",
         "teamName": "Penny pinchers",
-        "score": 0
+        "score": 127.44
       },
       "away": {
         "managerId": "kotsias",
         "sourceManagerName": "Daniel",
         "teamName": "The Dearborn Squad",
-        "score": 0
+        "score": 162.14
       }
     }
   ],

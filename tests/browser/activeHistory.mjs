@@ -63,7 +63,7 @@ try{
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Profile overflow ${width}`)
   if([1440,390,320].includes(width)){await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:`${out}/profile-${width}.png`})}
  }
- await p.getByRole('button',{name:'Current Season',exact:true}).click();await nav().getByRole('button',{name:'Playoff Scenarios',exact:true}).click();await p.locator('#playoff-what-if').waitFor()
+ await p.getByRole('button',{name:'Current Season',exact:true}).click();await nav().getByRole('button',{name:'Standings',exact:true}).click();await p.locator('.full-heading').waitFor()
  await p.getByRole('button',{name:'League History',exact:true}).click();assert.equal(await toggle().isChecked(),true)
  assert.deepEqual(errors,[]);assert.deepEqual(consoleErrors,[])
  // Genuine touch interaction of the native checkbox on a separate mobile context.

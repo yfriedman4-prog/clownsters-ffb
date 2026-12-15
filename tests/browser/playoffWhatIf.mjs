@@ -1,7 +1,8 @@
 /** Requires local Vite, Playwright and Chromium. See playoffMatchupViews.mjs for setup. */
+import { useWeek10 } from './useWeek10.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { activeSeason as season, remainingFixtures } from '../playoffFixtures.mjs'
+import { week10Season as season, remainingFixtures } from '../playoffFixtures.mjs'
 
 const remaining = remainingFixtures(season)
 const weeks = [...new Set(remaining.map(game => game.week))]
@@ -21,6 +22,7 @@ try{
    terminate(){this.wasTerminated=true;return super.terminate()}
   }
  })
+ await useWeek10(page)
  await page.goto(base);await page.getByRole('button',{name:'Playoff Scenarios',exact:true}).click()
  const section=page.locator('#playoff-what-if')
  await section.locator('.whatif-team').first().waitFor({timeout:90000})

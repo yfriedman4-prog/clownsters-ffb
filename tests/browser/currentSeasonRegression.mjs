@@ -8,14 +8,37 @@ const b=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,
 try{
  const p=await b.newPage(),errors=[],consoleErrors=[],widths=[1920,1440,1366,768,390,320];p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text())});await p.goto(process.env.BASE_URL??'http://127.0.0.1:5173/')
  const nav=async name=>p.getByRole('navigation').getByRole('button',{name,exact:true}).click()
+ const complete = cutoff >= season.regularSeasonWeeks
+ if (complete) {
+  for (const page of ['playoffs', 'midseason']) {
+   for (const mode of ['current', 'history']) {
+    await p.evaluate(({mode,page}) => localStorage.setItem('clownsters-navigation-v1', JSON.stringify({
+     mode, page: mode === 'current' ? page : 'records', sectionPages: {current:page, history:'records'},
+    })), {mode,page})
+    await p.reload()
+    if (mode === 'history') await p.getByRole('button',{name:'Current Season',exact:true}).click()
+    await p.locator('.hero-record').waitFor()
+    assert.equal(await p.locator('nav [aria-current="page"]').innerText(),'Dashboard')
+   }
+  }
+ }
  for(const width of widths){
   await p.setViewportSize({width,height:1100});await nav('Dashboard');assert.match(await p.locator('.hero-record').textContent(),new RegExp(`${yaakov.wins}-${yaakov.losses}`))
   await nav('Standings');assert.equal(await p.locator('.full-row:not(.full-heading)').count(),12)
   for(const t of season.standings){const row=p.locator('.full-row').filter({has:p.locator('.team-name',{hasText:new RegExp(`^${t.teamName.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}$`)})});const cells=await row.locator(':scope > div').allTextContents();assert.equal(cells[2].trim(),`${t.wins}-${t.losses}`);assert.equal(cells[3],t.pointsFor.toFixed(1));assert.equal(cells[4],t.pointsAgainst.toFixed(1))}
-  await nav('Matchups');await p.locator('.week-select').selectOption(String(cutoff));assert.equal(await p.locator('.matchup-card').count(),6);assert.ok((await p.locator('.matchup-footer').allTextContents()).every(s=>s==='Final'));await p.locator('.week-select').selectOption(String(cutoff+1));assert.ok((await p.locator('.matchup-footer').allTextContents()).every(s=>s==='Scheduled'));assert.equal(await p.locator('.matchup-team strong').count(),0)
+  await nav('Matchups');await p.locator('.week-select').selectOption(String(cutoff));assert.equal(await p.locator('.matchup-card').count(),6);assert.ok((await p.locator('.matchup-footer').allTextContents()).every(s=>s==='Final'))
+  assert.equal(await p.locator('.week-select option').count(),season.regularSeasonWeeks)
+  if (!complete) {
+   await p.locator('.week-select').selectOption(String(cutoff+1));assert.ok((await p.locator('.matchup-footer').allTextContents()).every(s=>s==='Scheduled'));assert.equal(await p.locator('.matchup-team strong').count(),0)
+  }
   await nav('Teams');assert.equal(await p.locator('.team-card').count(),12);await p.locator('.team-card').filter({hasText:'Couchpotatoes'}).click();await p.getByRole('heading',{name:'Couchpotatoes',exact:true}).waitFor()
   await nav('Analytics');await p.getByRole('heading',{name:'League Analytics',exact:true}).waitFor();assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Analytics overflow ${width}`)
-  await nav('Midseason Report');assert.match(await p.locator('.dashboard').textContent(),/frozen snapshot after Week 7/);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Midseason overflow ${width}`)
+  if (complete) {
+   assert.deepEqual(await p.locator('nav.secondary-navigation button').allTextContents(),
+    ['Dashboard','Standings','Matchups','Teams','Analytics'])
+  } else {
+   await nav('Midseason Report');assert.match(await p.locator('.dashboard').textContent(),/frozen snapshot after Week 7/);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Midseason overflow ${width}`)
+  }
  }
- assert.deepEqual(errors,[]);assert.deepEqual(consoleErrors,[]);fs.writeFileSync(`${out}/current-season-regression.json`,JSON.stringify({widths,errors,consoleErrors,result:'passed'},null,2));console.log('PASS actual Current Season all six widths, all 12 W/L/PF/PA rows, final/scheduled games, team profiles, analytics and frozen Week 7 report.')
+ assert.deepEqual(errors,[]);assert.deepEqual(consoleErrors,[]);fs.writeFileSync(`${out}/current-season-regression.json`,JSON.stringify({widths,errors,consoleErrors,result:'passed'},null,2));console.log('PASS actual Current Season all six widths, all 12 W/L/PF/PA rows, matchups, team profiles, analytics and season navigation.')
 }finally{await b.close()}

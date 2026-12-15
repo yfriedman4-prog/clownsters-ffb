@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { remainingScenarioState,matchupKey,toggleSelection,scenarioPreset,validateSelections,reconcileSelections } from '../src/utils/playoffs/scenarioSelections.js'
-import { activeSeason as season, remainingFixtures, week10Season } from './playoffFixtures.mjs'
+import { remainingFixtures, week10Season } from './playoffFixtures.mjs'
+const season = week10Season
 test('remaining schedule and canonical identities drive independent toggle and clear state',()=>{
  const before=JSON.stringify(season),state=remainingScenarioState(season),g=state.remaining[0]
  assert.deepEqual(state.remaining,remainingFixtures(season))
@@ -14,7 +15,6 @@ test('remaining schedule and canonical identities drive independent toggle and c
  assert.throws(()=>toggleSelection([],g,'unknown'))
 })
 test('deterministic presets choose top, underdog and bubble teams with explicit conflicts',()=>{
- const season=week10Season
  const state=remainingScenarioState(season),r=Object.fromEntries(state.standings.map(t=>[t.managerId,t.seedMin]))
  const top=scenarioPreset(season,'top'),chaos=scenarioPreset(season,'chaos'),bubble=scenarioPreset(season,'bubble')
  assert.equal(top.selections.length,24);assert.equal(chaos.selections.length,24)

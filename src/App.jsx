@@ -268,7 +268,10 @@ function readSavedNavigation() {
   try {
     const saved = JSON.parse(window.localStorage.getItem(NAV_STORAGE_KEY) || 'null')
     if (!saved || !['current', 'history'].includes(saved.mode)) return null
-    if (!validNavigationPage(saved.mode,saved.page,saved)) return null
+    if (!validNavigationPage(saved.mode,saved.page,saved,currentSeason)) {
+      if (saved.mode !== 'current') return null
+      saved.page = 'dashboard'
+    }
     if (['manager-profile', 'rivalry-detail'].includes(saved.page) &&
         (!saved.selectedManagerId || !managersById[saved.selectedManagerId])) return null
     if (saved.page === 'rivalry-detail' &&
@@ -286,7 +289,7 @@ function App() {
   const [savedNavigation] = useState(readSavedNavigation)
   const [mode, setMode] = useState(savedNavigation?.mode ?? 'current')
   const [page, setPage] = useState(savedNavigation?.page ?? 'dashboard')
-  const sectionPages=useRef(restoreSectionPages(savedNavigation))
+  const sectionPages=useRef(restoreSectionPages(savedNavigation,currentSeason))
   const switchSection=next=>{
     if (next===mode) return
     sectionPages.current[mode]=page
@@ -684,7 +687,7 @@ const cumulativePointsChartData = Array.from(
 })
   return (
     <div className="app">
-      <DashboardNavigation mode={mode} page={['manager-profile','rivalry-detail'].includes(page) ? managerProfileOrigin : page} onModeChange={switchSection} onPageChange={id=>{setPage(id);if(id==='teams')setSelectedTeam(null)}} />
+      <DashboardNavigation season={currentSeason} mode={mode} page={['manager-profile','rivalry-detail'].includes(page) ? managerProfileOrigin : page} onModeChange={switchSection} onPageChange={id=>{setPage(id);if(id==='teams')setSelectedTeam(null)}} />
   {mode === 'history' && page === 'history' && (
   <div className="season navigation-season">
     <select
