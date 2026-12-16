@@ -1,3 +1,4 @@
+import { sumScores } from '../../utils/scoringCents.js'
 import { formatScore, formatRawPPG } from '../../utils/scoreDisplay.js'
 import { useState } from 'react'
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceDot } from 'recharts'
@@ -102,7 +103,7 @@ const podiumLeaders = historyStats.leaders.podiums
         .filter((score) => Number.isFinite(score))
       return {
         season: season.season,
-        average: scores.length ? Number((scores.reduce((sum, score) => sum + score, 0) / scores.length).toFixed(2)) : null,
+        average: scores.length ? sumScores(scores) / scores.length : null,
         games: scores.length / 2,
       }
     })

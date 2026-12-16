@@ -5,7 +5,6 @@ import { playedSeasonRows } from './historyIntegration.js'
 import { eligibleForPostseasonAchievement } from './historyScopes.js'
 const COLORS = {'high-school':'#e7b654', revival:'#f07878', modern:'#579eff'}
 const mean = (values) => values.length ? values.reduce((a, b) => a + b, 0) / values.length : null
-const round = (value) => value == null ? null : Math.round(value * 10) / 10
 
 export function buildEraComparisons(history, {scopes} = {}) {
   const eligible = scopes?.gameEligibleSeasons ?? Object.fromEntries(Object.entries(history).filter(([,s]) => s.seasonStatus !== 'in_progress'))
@@ -44,6 +43,6 @@ export function buildEraComparisons(history, {scopes} = {}) {
       completedRegularSeasons: seasons.filter(s => scopes.completedRegularSeasons[s.season]).length,
       completedLeagueSeasons: seasons.filter(s => scopes.completedLeagueSeasons[s.season]).length,
     } : {}
-    return { ...era, seasons: seasons.length, ...lifecycleCounts, scoring, ppg: round(mean(scoring.map((s) => s.leagueAverage))), spread: round(mean(scoring.map((s) => s.spread).filter(Number.isFinite))), highest: allTeamPpg.length ? round(Math.max(...allTeamPpg)) : null, lowest: allTeamPpg.length ? round(Math.min(...allTeamPpg)) : null, managers: managerWins, champions, championCount: champions.reduce((n, c) => n + c.count, 0) }
+    return { ...era, seasons: seasons.length, ...lifecycleCounts, scoring, ppg: mean(scoring.map((s) => s.leagueAverage)), spread: mean(scoring.map((s) => s.spread).filter(Number.isFinite)), highest: allTeamPpg.length ? Math.max(...allTeamPpg) : null, lowest: allTeamPpg.length ? Math.min(...allTeamPpg) : null, managers: managerWins, champions, championCount: champions.reduce((n, c) => n + c.count, 0) }
   })
 }

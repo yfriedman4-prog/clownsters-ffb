@@ -1,3 +1,4 @@
+import { precisionBaseline } from './helpers/precisionBaseline.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -10,7 +11,7 @@ const history=loadHistory(),managerIds=JSON.parse(fs.readFileSync('src/data/hist
 const scope=(includeCurrentSeason=true,data=history)=>buildHistoryScopes(data,{managerIds,includeCurrentSeason})
 const book=s=>buildRecordBook(history,{scopes:s}),on=scope(),off=scope(false)
 test('record scope-off exactly reproduces every historical record and leaderboard',()=>{
- const expected=JSON.parse(fs.readFileSync('tests/fixtures/history-baseline.json')).recordBook
+ const expected=precisionBaseline().recordBook
  assert.deepEqual(book(off),expected)
 })
 test('active records count only completed games; career values match Overview and Manager Profiles',()=>{

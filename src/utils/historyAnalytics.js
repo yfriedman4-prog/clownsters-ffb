@@ -1,3 +1,4 @@
+import { addScores } from './scoringCents.js'
 import { scopedAggregate } from './historyIntegration.js'
 export function aggregateHistory(
   historicalSeasons,
@@ -61,8 +62,8 @@ if (standingsTies != null) {
 
   manager.ties += derivedTies
 }
-      manager.pointsFor += team.pointsFor
-      manager.pointsAgainst += team.pointsAgainst
+      manager.pointsFor = addScores(manager.pointsFor, team.pointsFor)
+      manager.pointsAgainst = addScores(manager.pointsAgainst, team.pointsAgainst)
     })
     const regularSeasonStandings = [...season.standings]
   .map((team) => {
@@ -147,11 +148,9 @@ return {
   games,
   podiums,
   playoffPercentage,
-  pointsFor: Number(manager.pointsFor.toFixed(2)),
-  pointsAgainst: Number(manager.pointsAgainst.toFixed(2)),
   pointsPerGame:
     games > 0
-      ? Number((manager.pointsFor / games).toFixed(1))
+      ? manager.pointsFor / games
       : 0,
  winPercentage:
   games > 0

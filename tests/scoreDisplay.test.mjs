@@ -19,13 +19,13 @@ test('missing scores never become zero', () => {
   for (const missing of [null, undefined, '', NaN, Infinity, -Infinity]) {
     assert.equal(formatScore(missing), '—')
     assert.equal(formatPPGPlus(missing), '—')
-    assert.equal(formatRawPPG({ pointsFor: missing, games: 12 }), '—')
+    assert.equal(formatRawPPG({ pointsPerGame: missing, games: 12 }), '—')
   }
-  assert.equal(formatRawPPG({ pointsFor: 0, games: 0 }), '—')
+  assert.equal(formatRawPPG({ pointsPerGame: 0, games: 0 }), '—')
 })
 
-test('PPG display uses the underlying totals without changing legacy ranking values', () => {
-  const row = Object.freeze({ pointsFor: 649.57, games: 12, pointsPerGame: 54.1 })
+test('PPG display formats the canonical rate without mutating it', () => {
+  const row = Object.freeze({ pointsFor: 649.57, games: 12, pointsPerGame: 649.57 / 12 })
   assert.equal(formatRawPPG(row), '54.13')
-  assert.equal(row.pointsPerGame, 54.1)
+  assert.equal(row.pointsPerGame, 649.57 / 12)
 })

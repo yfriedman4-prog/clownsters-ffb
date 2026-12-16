@@ -101,8 +101,6 @@ function summarizeSeasons(seasons, integrated=false) {
     summary.wins += season.wins
     summary.losses += season.losses
     summary.ties += season.ties
-    summary.pointsFor += season.pointsFor
-    summary.pointsAgainst += season.pointsAgainst
 
     if (season.madePlayoffs) {
       summary.playoffAppearances += 1
@@ -127,14 +125,12 @@ function summarizeSeasons(seasons, integrated=false) {
     summary.runnerUps +
     summary.thirdPlaces
 
-  summary.pointsFor = integrated?sumScores(seasons.map(s=>s.pointsFor)):Number(summary.pointsFor.toFixed(2))
-  summary.pointsAgainst = integrated?sumScores(seasons.map(s=>s.pointsAgainst)):Number(summary.pointsAgainst.toFixed(2))
+  summary.pointsFor = sumScores(seasons.map(s=>s.pointsFor))
+  summary.pointsAgainst = sumScores(seasons.map(s=>s.pointsAgainst))
 
   summary.pointsPerGame =
     summary.games > 0
-      ? Number(
-          (summary.pointsFor / summary.games).toFixed(1)
-        )
+      ? summary.pointsFor / summary.games
       : 0
 
   summary.winPercentage =
@@ -224,16 +220,12 @@ export function getManagerProfile(
                 )
               : 0,
 
-          pointsFor: Number(team.pointsFor.toFixed(2)),
-          pointsAgainst: Number(
-            team.pointsAgainst.toFixed(2)
-          ),
+          pointsFor: team.pointsFor,
+          pointsAgainst: team.pointsAgainst,
 
           pointsPerGame:
             games > 0
-              ? Number(
-                  (team.pointsFor / games).toFixed(1)
-                )
+              ? team.pointsFor / games
               : 0,
 
           madePlayoffs: playoffManagers.has(managerId),

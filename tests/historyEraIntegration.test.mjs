@@ -1,3 +1,4 @@
+import { precisionBaseline } from './helpers/precisionBaseline.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -15,7 +16,7 @@ const tiny=()=>({season:2030,seasonStatus:'in_progress',completedThroughWeek:1,r
  {week:2,home:{managerId:'yaakov',score:999},away:{managerId:'yaron',score:999}},
 ]})
 test('completed-only eras exactly equal saved fixtures including historical tie omission',()=>{
- const expected=JSON.parse(fs.readFileSync('tests/fixtures/history-baseline.json')).eras
+ const expected=precisionBaseline().eras
  assert.deepEqual(buildEraComparisons(history,{scopes:off}),expected)
  const current=buildEraComparisons(history,{scopes:on})
  assert.deepEqual(current.slice(0,2),expected.slice(0,2))
@@ -30,13 +31,13 @@ test('Modern endpoints and played participation grow while championship denomina
  assert.equal(sum(a,'games')-sum(b,'games'),120);assert.equal(sum(a,'wins')-sum(b,'wins'),60);assert.equal(sum(a,'seasons')-sum(b,'seasons'),12)
  assert.deepEqual(a.champions,b.champions);assert.equal(a.championCount,b.championCount);assert.equal(a.highest,b.highest);assert.equal(a.lowest,b.lowest)
  assert.equal(a.scoring.at(-1).teamGames,120);assert.equal(a.scoring.at(-1).partialSeason,true)
- assert.equal(a.ppg,Math.round(a.scoring.reduce((n,s)=>n+s.leagueAverage,0)/a.scoring.length*10)/10)
+ assert.equal(a.ppg,a.scoring.reduce((n,s)=>n+s.leagueAverage,0)/a.scoring.length)
 })
 test('era averages retain equal-year weighting, distinct from pooled team-game PPG',()=>{
  const data={2025:history[2025],2030:tiny()},scopes=make(data),modern=buildEraComparisons(data,{scopes})[2]
  const rows=buildScoringTrends(data,2018,2030,{scopes}),entries=rows.flatMap(r=>Object.values(r.managers)),points=entries.reduce((n,e)=>n+e.points,0),games=entries.reduce((n,e)=>n+e.games,0)
  const equal=rows.reduce((n,r)=>n+r.leagueAverage,0)/rows.length
- assert.equal(modern.ppg,Math.round(equal*10)/10);assert.notEqual(modern.ppg,Math.round(points/games*10)/10)
+ assert.equal(modern.ppg,equal);assert.notEqual(modern.ppg,points/games)
  assert.equal(modern.end,2030);assert.equal(modern.seasons,2);assert.deepEqual(modern.scoring.map(s=>s.year),[2025,2030])
 })
 test('nonlegacy zero ties earn half-win credits, cannot earn titles, and corrected scores recompute without mutation',()=>{
