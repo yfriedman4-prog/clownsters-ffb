@@ -1,8 +1,8 @@
+import { precisionBaseline } from './helpers/precisionBaseline.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
 import { captureHistoryBaseline,loadWeek10History as loadHistory } from './helpers/historyBaseline.mjs'
-const expected=JSON.parse(fs.readFileSync(new URL('./fixtures/history-baseline.json',import.meta.url)))
+const expected=precisionBaseline()
 const actual=JSON.parse(JSON.stringify(captureHistoryBaseline(loadHistory())))
 for(const key of Object.keys(expected).filter(k=>k!=='metadata')) test(`historical production regression: ${key}`,()=>assert.deepEqual(actual[key],expected[key]))
 test('baseline fixture records 18 legacy seasons, 2025 validation and distinct H2H scopes',()=>{

@@ -34,6 +34,12 @@ try{
   }
   await nav('Teams');assert.equal(await p.locator('.team-card').count(),12);await p.locator('.team-card').filter({hasText:'Couchpotatoes'}).click();await p.getByRole('heading',{name:'Couchpotatoes',exact:true}).waitFor()
   await nav('Analytics');await p.getByRole('heading',{name:'League Analytics',exact:true}).waitFor();assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Analytics overflow ${width}`)
+  const panel = p.locator('.analytics-panel').filter({has:p.getByRole('heading',{name:'Points Against',exact:true})})
+  await panel.getByRole('button',{name:'Average',exact:true}).click()
+  const order = [...observed.rows].sort((a,b) => b.pointsAgainst/b.games - a.pointsAgainst/a.games)
+  assert.deepEqual(await panel.locator('.ranking-team').allTextContents(), order.map(r => r.teamName))
+  assert.deepEqual(await panel.locator('.ranking-info strong').allTextContents(), order.map(r => formatScore(r.pointsAgainst/r.games)))
+  if ([390,1440].includes(width)) await panel.screenshot({path:`${out}/pa-${width}.png`})
   if (complete) {
    assert.deepEqual(await p.locator('nav.secondary-navigation button').allTextContents(),
     ['Dashboard','Standings','Matchups','Teams','Analytics'])

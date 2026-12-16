@@ -198,9 +198,8 @@ const calculatePowerRankings = (seasonData, matchupData) => {
     (team) => team.allPlayPct
   )
 
-  const scoringValues = powerRankings.map(
-    (team) => team.averagePF
-  )
+  // Power ratings historically rank PF averages at two decimals.
+  const scoringValues = powerRankings.map(team => Number(team.averagePF.toFixed(2)))
 
   const recentFormValues = powerRankings.map(
     (team) => team.recentAverage
@@ -211,14 +210,14 @@ const calculatePowerRankings = (seasonData, matchupData) => {
   )
 
   return powerRankings
-    .map((team) => {
+    .map((team, index) => {
       const allPlayScore = getRankScore(
         team.allPlayPct,
         allPlayValues
       )
 
       const scoringScore = getRankScore(
-        team.averagePF,
+        scoringValues[index],
         scoringValues
       )
 

@@ -16,7 +16,7 @@ test('Overview toggle-off is exactly legacy completed-only aggregate; active inc
  const sum=(rows,key)=>rows.reduce((n,t)=>n+t[key],0)
  for(const [key,delta]of [['games',120],['wins',60],['losses',60],['ties',0],['pointsFor',15862.98],['pointsAgainst',15862.98]])assert.ok(Math.abs(sum(current.managers,key)-sum(baseline.managers,key)-delta)<1e-6)
  assert.equal(current.seasonCount,19);assert.equal(current.completedSeasonCount,18)
- for(const m of current.managers){const b=baseline.managers.find(t=>t.managerId===m.managerId);for(const key of ['championships','podiums','playoffAppearances','playoffPercentage'])assert.equal(m[key],b[key]);assert.equal(m.completedSeasons,b.seasons);assert.equal(m.pointsPerGame,+(m.pointsFor/m.games).toFixed(1))}
+ for(const m of current.managers){const b=baseline.managers.find(t=>t.managerId===m.managerId);for(const key of ['championships','podiums','playoffAppearances','playoffPercentage'])assert.equal(m[key],b[key]);assert.equal(m.completedSeasons,b.seasons);assert.equal(m.pointsPerGame,m.pointsFor/m.games)}
 })
 test('active season rows use played games and correct precision without inferred qualification',()=>{
  const rows=playedSeasonRows(on,2026),t=rows.find(t=>t.managerId==='yaakov')
@@ -53,7 +53,7 @@ test('manager profiles preserve toggle-off baselines and protect completed achie
   assert.deepEqual(getManagerProfile(history,id,{scopes:off}),old)
   const p=getManagerProfile(history,id,{scopes:on})
   if(old){for(const key of ['championships','runnerUps','thirdPlaces','podiums','playoffAppearances','playoffPercentage'])assert.equal(p.career[key],old.career[key]);for(const s of old.seasons)assert.deepEqual(p.seasons.find(t=>t.season===s.season),s)}
-  if(p){assert.equal(p.career.pointsPerGame,+(p.career.pointsFor/p.career.games).toFixed(1));assert.equal(p.career.winPercentage,+((p.career.wins+p.career.ties*.5)/p.career.games*100).toFixed(1))}
+  if(p){assert.equal(p.career.pointsPerGame,p.career.pointsFor/p.career.games);assert.equal(p.career.winPercentage,+((p.career.wins+p.career.ties*.5)/p.career.games*100).toFixed(1))}
  }
  const p=getManagerProfile(history,'yaakov',{scopes:on}),row=p.seasons[0]
  assert.equal(row.season,2026);assert.equal(row.pointsPerGame,144.43);assert.equal(row.pointsAgainst,1223.68);assert.equal(row.madePlayoffs,null)

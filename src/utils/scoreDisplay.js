@@ -12,10 +12,6 @@ export function formatPPGPlus(value) {
   return Number.isFinite(value) ? value.toFixed(1) : '—'
 }
 
-// Legacy summaries expose one-decimal PPG for ranking. Use their original
-// totals for display without changing that ranking or its tie groups.
-export function formatRawPPG({ pointsFor, games }) {
-  return Number.isFinite(pointsFor) && Number.isFinite(games) && games > 0
-    ? formatScore(pointsFor / games)
-    : '—'
+export function formatRawPPG({ pointsPerGame, games }) {
+  return games > 0 ? formatScore(pointsPerGame) : '—'
 }

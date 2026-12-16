@@ -1,4 +1,4 @@
-import {sumScores} from './scoringCents.js'
+import { addScores } from './scoringCents.js'
 import { embeddedH2HSeasons, playedSeasonRows } from './historyIntegration.js'
 import { eligibleForPostseasonAchievement, getPlayoffQualification } from './historyScopes.js'
 
@@ -51,16 +51,12 @@ export function buildSeasonRecordRows(historicalSeasons) {
                 )
               : 0,
 
-          pointsFor: Number(team.pointsFor.toFixed(2)),
-          pointsAgainst: Number(
-            team.pointsAgainst.toFixed(2)
-          ),
+          pointsFor: team.pointsFor,
+          pointsAgainst: team.pointsAgainst,
 
           pointsPerGame:
             games > 0
-              ? Number(
-                  (team.pointsFor / games).toFixed(1)
-                )
+              ? team.pointsFor / games
               : 0,
         }
       })
@@ -79,9 +75,9 @@ export function buildGameRecordRows(historicalSeasons) {
         )
         .flatMap((matchup) => {
           const homeMargin =
-            matchup.home.score - matchup.away.score
+            addScores(matchup.home.score, -matchup.away.score)
 
-          const awayMargin = -homeMargin
+          const awayMargin = homeMargin === 0 ? 0 : -homeMargin
 
           return [
             {
@@ -94,7 +90,7 @@ export function buildGameRecordRows(historicalSeasons) {
                 matchup.away.teamName ?? null,
               score: matchup.home.score,
               opponentScore: matchup.away.score,
-              margin: Number(homeMargin.toFixed(2)),
+              margin: homeMargin,
             },
             {
               season: season.season,
@@ -106,7 +102,7 @@ export function buildGameRecordRows(historicalSeasons) {
                 matchup.home.teamName ?? null,
               score: matchup.away.score,
               opponentScore: matchup.home.score,
-              margin: Number(awayMargin.toFixed(2)),
+              margin: awayMargin,
             },
           ]
         })
@@ -216,14 +212,14 @@ function buildCareerRows(
 
     if (integrated) {
       manager.completedSeasons = (manager.completedSeasons ?? 0) + Number(row.completedSeason !== false)
-      manager.pointsAgainst = (manager.pointsAgainst ?? 0) + row.pointsAgainst
+      manager.pointsAgainst = addScores(manager.pointsAgainst ?? 0, row.pointsAgainst)
     }
     manager.seasons += 1
     manager.wins += row.wins
     manager.losses += row.losses
     manager.ties += row.ties
     manager.games += row.games
-    manager.pointsFor += row.pointsFor
+    manager.pointsFor = addScores(manager.pointsFor, row.pointsFor)
   })
 
   Object.values(historicalSeasons).forEach((season) => {
@@ -292,10 +288,6 @@ function buildCareerRows(
       ...manager,
 
       podiums,
-      ...(integrated ? {pointsAgainst: sumScores(seasonRows.filter(r=>r.managerId===manager.managerId).map(r=>r.pointsAgainst))} : {}),
-
-      pointsFor: integrated?sumScores(seasonRows.filter(r=>r.managerId===manager.managerId).map(r=>r.pointsFor)):Number(manager.pointsFor.toFixed(2)),
-
       winPercentage:
         manager.games > 0
           ? Number(
@@ -311,12 +303,7 @@ function buildCareerRows(
 
       pointsPerGame:
         manager.games > 0
-          ? Number(
-              (
-                manager.pointsFor /
-                manager.games
-              ).toFixed(1)
-            )
+          ? manager.pointsFor / manager.games
           : 0,
     }
   })
