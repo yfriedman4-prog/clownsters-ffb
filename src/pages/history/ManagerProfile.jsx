@@ -1,3 +1,5 @@
+import { useMemo } from 'react'
+import { buildScoringNormalization } from '../../utils/scoringAnalytics'
 import HeadToHeadCards from './HeadToHeadCards'
 import { getManagerProfile } from '../../utils/managerAnalytics'
 
@@ -12,6 +14,16 @@ function ManagerProfile({
   inclusionControl,
     backLabel = 'Overview',
 }) {
+  // Keep the comparison cohort fixed even when the profile includes live results.
+  const scoring = useMemo(
+    () => buildScoringNormalization(scopes.completedLeagueSeasons, scopes.canonicalManagerIds),
+    [scopes]
+  )
+  const historical = scoring.careers.find(row => row.managerId === managerId)
+  const scoringByYear = new Map(scoring.managerSeasons
+    .filter(row => row.managerId === managerId)
+    .map(row => [row.season, row]))
+
   const profile = getManagerProfile(
     historicalSeasons,
     managerId,
@@ -31,6 +43,7 @@ function ManagerProfile({
   }
 
   const { career, seasons } = profile
+  const active = seasons.find(row => row.inProgress)
 
   const firstSeason = Math.min(
     ...seasons.map((season) => season.season)
@@ -114,10 +127,8 @@ function ManagerProfile({
           </div>
 
           <div>
-            <span>PPG</span>
-            <strong>
-              {career.pointsPerGame.toFixed(1)}
-            </strong>
+            <span>{active ? `PPG incl. ${active.season}` : 'GAMES'}</span>
+            <strong>{active ? career.pointsPerGame.toFixed(1) : career.games}</strong>
           </div>
 
           <div>
@@ -151,6 +162,25 @@ function ManagerProfile({
             <strong>{career.runnerUps}</strong>
           </div>
         </div>
+        {historical && (
+          <section className="profile-scoring" aria-label="Historical career scoring">
+            <div className="profile-scoring-heading">
+              <h3>Historical scoring · {historical.games} GP through 2025</h3>
+              <details>
+                <summary>Scoring guide</summary>
+                <p><b>Raw PPG</b> is actual regular-season points per game.
+                  {' '}<b>aPPG</b> adjusts each season to the fixed 2018–2025 scoring average.
+                  {' '}<b>PPG+</b> compares scoring with each season’s league average. 100 is average.
+                  {' '}Adjusted figures exclude 2026 and do not change game results.</p>
+              </details>
+            </div>
+            <dl>
+              <div><dt>Raw PPG</dt><dd>{historical.rawPPG.toFixed(2)}</dd></div>
+              <div><dt>aPPG</dt><dd>{historical.adjustedPPG.toFixed(2)}</dd></div>
+              <div><dt>PPG+</dt><dd>{historical.ppgPlus.toFixed(1)}</dd></div>
+            </dl>
+          </section>
+        )}
       </div>
       <div className="history-profile-eras">
   <div className="history-profile-section-heading history-profile-era-heading">
@@ -233,7 +263,7 @@ function ManagerProfile({
     </div>
   </div>
 
-  <div className="history-profile-season-table-wrap">
+  <div className="history-profile-season-table-wrap" role="region" aria-label="Season scoring and results" tabIndex={0}>
     <div className="history-profile-season-table">
       <div className="history-profile-season-row history-profile-season-heading">
         <div>SEASON</div>
@@ -241,12 +271,15 @@ function ManagerProfile({
         <div>RECORD</div>
         <div>WIN %</div>
         <div>PF</div>
-        <div>PPG</div>
+        <div>Raw PPG</div>
+        <div>aPPG</div>
+        <div>PPG+</div>
         <div>PLAYOFFS</div>
         <div>FINISH</div>
       </div>
 
       {profile.seasons.map((season) => {
+        const scoringRow = scoringByYear.get(season.season)
         const record = `${season.wins}-${season.losses}${season.inProgress||season.ties>0?`-${season.ties}`:''}`
 
         let finishLabel = '—'
@@ -292,9 +325,9 @@ function ManagerProfile({
               )}{season.inProgress && <small className="history-progress-label">PA {season.pointsAgainst.toFixed(2)}</small>}
             </div>
 
-            <div>
-              {season.pointsPerGame.toFixed(season.inProgress?2:1)}
-            </div>
+            <div>{(scoringRow?.rawPPG ?? season.pointsPerGame).toFixed(2)}</div>
+            <div>{scoringRow?.adjustedPPG.toFixed(2) ?? '—'}</div>
+            <div>{scoringRow?.ppgPlus.toFixed(1) ?? '—'}</div>
 
             <div
               className={
