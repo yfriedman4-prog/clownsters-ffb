@@ -1,3 +1,4 @@
+import { formatScore } from '../../src/utils/scoreDisplay.js'
 import {activeSeason} from '../playoffFixtures.mjs'
 import {observations} from '../helpers/canonicalObservations.mjs'
 const observed=observations(activeSeason),yaakov=observed.rows.find(t=>t.managerId==='yaakov'),cutoff=activeSeason.completedThroughWeek
@@ -54,7 +55,7 @@ try{
   if([1440,390,320].includes(width)){await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:`${out}/directory-${width}.png`})}
   await p.locator('.history-directory-card').filter({hasText:'Yaakov Friedman'}).click()
   const row=p.locator('.history-profile-season-row').filter({hasText:'2026'})
-  assert.equal(await row.count(),1);assert.match(await row.textContent(),new RegExp(`In progress.*Week ${cutoff}`));assert.match(await row.textContent(),new RegExp((yaakov.pointsFor/yaakov.games).toFixed(2)));assert.match(await row.textContent(),new RegExp(`PA ${yaakov.pointsAgainst.toFixed(2)}`));assert.match(await row.textContent(),/Pending/)
+  assert.equal(await row.count(),1);assert.match(await row.textContent(),new RegExp(`In progress.*Week ${cutoff}`));assert.match(await row.textContent(),new RegExp((yaakov.pointsFor/yaakov.games).toFixed(2)));assert.equal(await row.locator('.history-progress-label').last().textContent(), `PA ${formatScore(yaakov.pointsAgainst)}`);assert.match(await row.textContent(),/Pending/)
   const scores=()=>p.locator('.h2h-opponent-record>strong').allTextContents()
   const withCurrent=await scores();await toggle().uncheck();assert.equal(await row.count(),0)
   assert.match(await p.locator('.h2h-cards-note').textContent(),/Completed seasons only/)

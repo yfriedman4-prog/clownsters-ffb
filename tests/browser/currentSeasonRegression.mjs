@@ -1,3 +1,4 @@
+import { formatScore } from '../../src/utils/scoreDisplay.js'
 import {activeSeason} from '../playoffFixtures.mjs'
 import {observations} from '../helpers/canonicalObservations.mjs'
 const observed=observations(activeSeason),yaakov=observed.rows.find(t=>t.managerId==='yaakov'),cutoff=activeSeason.completedThroughWeek
@@ -25,7 +26,7 @@ try{
  for(const width of widths){
   await p.setViewportSize({width,height:1100});await nav('Dashboard');assert.match(await p.locator('.hero-record').textContent(),new RegExp(`${yaakov.wins}-${yaakov.losses}`))
   await nav('Standings');assert.equal(await p.locator('.full-row:not(.full-heading)').count(),12)
-  for(const t of season.standings){const row=p.locator('.full-row').filter({has:p.locator('.team-name',{hasText:new RegExp(`^${t.teamName.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}$`)})});const cells=await row.locator(':scope > div').allTextContents();assert.equal(cells[2].trim(),`${t.wins}-${t.losses}`);assert.equal(cells[3],t.pointsFor.toFixed(1));assert.equal(cells[4],t.pointsAgainst.toFixed(1))}
+  for(const t of season.standings){const row=p.locator('.full-row').filter({has:p.locator('.team-name',{hasText:new RegExp(`^${t.teamName.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}$`)})});const cells=await row.locator(':scope > div').allTextContents();assert.equal(cells[2].trim(),`${t.wins}-${t.losses}`);assert.equal(cells[3],formatScore(t.pointsFor));assert.equal(cells[4],formatScore(t.pointsAgainst))}
   await nav('Matchups');await p.locator('.week-select').selectOption(String(cutoff));assert.equal(await p.locator('.matchup-card').count(),6);assert.ok((await p.locator('.matchup-footer').allTextContents()).every(s=>s==='Final'))
   assert.equal(await p.locator('.week-select option').count(),season.regularSeasonWeeks)
   if (!complete) {

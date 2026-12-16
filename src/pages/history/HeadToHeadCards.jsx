@@ -1,3 +1,4 @@
+import { formatScore } from '../../utils/scoreDisplay.js'
 import { useMemo } from 'react'
 import { getCompletedH2HMatchups } from '../../utils/headToHeadAnalytics'
 
@@ -40,7 +41,7 @@ export default function HeadToHeadCards({ managerId, historicalSeasons, getManag
             <span className="h2h-opponent-ties" style={{ width: `${100 * r.ties / r.games}%` }} />
             <span className="h2h-opponent-losses" style={{ width: `${100 * r.losses / r.games}%` }} />
           </div>
-          <div className="h2h-opponent-meta"><span>{r.games} {r.games === 1 ? 'meeting' : 'meetings'}</span><span className={r.differential > 0 ? 'h2h-diff-positive' : r.differential < 0 ? 'h2h-diff-negative' : ''}>Diff: {r.differential > 0 ? '+' : ''}{r.differential.toFixed(2)} pts</span></div>
+          <div className="h2h-opponent-meta"><span>{r.games} {r.games === 1 ? 'meeting' : 'meetings'}</span><span className={r.differential > 0 ? 'h2h-diff-positive' : r.differential < 0 ? 'h2h-diff-negative' : ''}>Diff: {r.differential > 0 ? '+' : ''}{formatScore(r.differential)} pts</span></div>
         </article>)}
       </div> : <p>No completed head-to-head matchups available.</p>}
     </section>

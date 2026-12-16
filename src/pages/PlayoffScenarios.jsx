@@ -1,3 +1,4 @@
+import { formatScore } from '../utils/scoreDisplay.js'
 import { useEffect, useMemo, useState } from 'react'
 import { validateSeason } from '../utils/playoffs/seasonState.js'
 import { rankTeams } from '../utils/playoffs/ranking.js'
@@ -45,7 +46,7 @@ export default function PlayoffScenarios({ season }) {
       const s = estimates[t.managerId], above = t.seedMax <= 6, boundary = t.seedMin <= 6 && t.seedMax > 6
       return <div key={t.managerId}>{i === 6 && <div className="playoff-cutline">PLAYOFF CUTLINE • TOP SIX QUALIFY</div>}<article className={`playoff-card ${above ? 'inside' : 'outside'}`}>
         <div className="playoff-identity"><span className="playoff-rank">{t.seedMin === t.seedMax ? `#${t.seedMin}` : `#${t.seedMin}–${t.seedMax}`}</span><h3>{t.teamName}</h3><span className="playoff-position">{boundary ? 'Cutline tied' : above ? 'Currently top six' : 'Chasing the cutline'}</span></div>
-        <div className="playoff-record"><span><strong>{t.wins}–{t.losses}</strong> W–L</span><span>{t.pointsFor.toFixed(2)} PF</span><span>{state.data.remaining.filter(g => g.home === t.managerId || g.away === t.managerId).length} games left</span><span>{t.wins > cutline ? 'Above cutline' : `${cutline - t.wins} wins behind sixth`}</span></div>
+        <div className="playoff-record"><span><strong>{t.wins}–{t.losses}</strong> W–L</span><span>{formatScore(t.pointsFor)} PF</span><span>{state.data.remaining.filter(g => g.home === t.managerId || g.away === t.managerId).length} games left</span><span>{t.wins > cutline ? 'Above cutline' : `${cutline - t.wins} wins behind sixth`}</span></div>
         <div className="playoff-probability"><span>Estimated playoff chance</span><strong>{s ? range(s.playoffLower, s.playoffUpper) : '…'}</strong></div><div className="playoff-track" role="img" aria-label={s ? `Playoff probability ${range(s.playoffLower, s.playoffUpper)}` : 'Probability pending'}><div style={{ width: `${100 * (s?.playoffLower ?? 0)}%` }} /></div>
         <div className="playoff-projections"><span>Projected seed <strong>{s ? range(s.expectedSeedMin, s.expectedSeedMax, n => n.toFixed(1)) : '…'}</strong> <small>(average)</small></span><span>Bye chance <strong>{s ? range(s.byeLower, s.byeUpper) : '…'}</strong></span><span>Expected wins <strong>{s?.expectedWins.toFixed(1) ?? '…'}</strong></span></div>
         {s && <details className="playoff-seeds"><summary>Final seed distribution</summary><div>{s.seedLower.map((p, j) => <span key={j}>#{j + 1}: {range(p, s.seedUpper[j])}</span>)}</div></details>}
