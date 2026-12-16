@@ -1,3 +1,6 @@
+import { ScoringHeaders, ScoringValues } from '../../components/history/ScoringColumns.jsx'
+import { useHistoryScoring } from '../../components/history/useHistoryScoring.js'
+import { compareScores, nextSort } from '../../utils/historyScoring.js'
 import { sumScores } from '../../utils/scoringCents.js'
 import { formatScore, formatRawPPG } from '../../utils/scoreDisplay.js'
 import { useState } from 'react'
@@ -39,6 +42,7 @@ const startSeasonIndex = sliderSeasons.indexOf(startSeason)
 const endSeasonIndex = sliderSeasons.indexOf(endSeason)
 
 
+const scores = useHistoryScoring(scopes, startSeason, endSeason)
 const managerStandings = [...historyStats.managers].sort((a, b) => {
   const key = managerSort.key
   const direction = managerSort.direction === 'asc' ? 1 : -1
@@ -51,7 +55,10 @@ const managerStandings = [...historyStats.managers].sort((a, b) => {
     )
   }
 
-  if (a[key] !== b[key]) {
+  if (['rawPPG', 'adjustedPPG', 'ppgPlus'].includes(key)) {
+    const difference = compareScores(scores.get(a.managerId)?.[key], scores.get(b.managerId)?.[key], managerSort.direction)
+    if (difference) return difference
+  } else if (a[key] !== b[key]) {
     return (a[key] - b[key]) * direction
   }
 
@@ -66,18 +73,8 @@ const managerStandings = [...historyStats.managers].sort((a, b) => {
 
 const handleManagerSort = (key) => {
   setManagerSort((current) => {
-    if (current.key === key) {
-      return {
-        key,
-        direction:
-          current.direction === 'desc' ? 'asc' : 'desc',
-      }
-    }
-
-    return {
-      key,
-      direction: key === 'manager' ? 'asc' : 'desc',
-    }
+    if (key !== 'manager' || current.key === key) return nextSort(current, key)
+    return { key, direction: 'asc' }
   })
 }
 
@@ -472,15 +469,7 @@ const podiumLeaders = historyStats.leaders.podiums
     WIN %{getSortIndicator('winPercentage')}
   </button>
 
-  <button
-    type="button"
-    onClick={() => handleManagerSort('pointsPerGame')}
-    className={
-      managerSort.key === 'pointsPerGame' ? 'active-sort' : ''
-    }
-  >
-    PPG{getSortIndicator('pointsPerGame')}
-  </button>
+  <ScoringHeaders sort={managerSort} onSort={handleManagerSort} />
 
   <button
     type="button"
@@ -555,9 +544,7 @@ const podiumLeaders = historyStats.leaders.podiums
             {manager.winPercentage.toFixed(1)}%
           </div>
 
-          <div>
-            {formatRawPPG(manager)}
-          </div>
+          <ScoringValues row={scores.get(manager.managerId)} />
           <div>
   {manager.playoffEligibleSeasons === 0 ? 'Pending' : manager.playoffAppearances}
 </div>

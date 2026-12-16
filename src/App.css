@@ -3510,3 +3510,163 @@ button.history-manager-name:hover {
   .hero > div { min-width: 0; }
   .hero h1 { font-size: clamp(26px, 9vw, 32px); overflow-wrap: anywhere; }
 }
+
+/* Historical scoring comparisons */
+.history-manager-table {
+  min-width: 1110px;
+}
+
+.history-manager-table .history-manager-row {
+  grid-template-columns: minmax(150px, 1fr) 75px 82px 72px 78px 66px 62px 72px 82px 58px 85px 70px;
+  gap: 7px;
+}
+
+.history-score-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.season-score-table {
+  overflow-x: auto;
+}
+
+.season-score-table .history-row {
+  min-width: 1000px;
+  grid-template-columns: 42px minmax(175px, 2fr) minmax(145px, 1.4fr) 80px 84px 84px 85px 75px 65px 48px;
+  gap: 5px;
+  padding: 0 16px;
+}
+
+.season-score-table .team-name,
+.season-score-table .history-manager-name {
+  overflow-wrap: anywhere;
+  padding-right: 8px;
+}
+
+.season-score-table .history-score-value,
+.season-score-table .score-sort {
+  text-align: center;
+}
+
+.season-score-table .score-sort,
+.directory-controls .score-sort {
+  border: 0;
+  background: transparent;
+  color: #aeb8cb;
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+
+.history-manager-heading .score-sort,
+.season-score-table .score-sort {
+  min-height: 38px;
+  color: #aeb8cb;
+  letter-spacing: normal;
+}
+
+.season-score-table .score-sort:hover,
+.season-score-table .active-sort,
+.directory-controls .score-sort:hover,
+.directory-controls [aria-pressed="true"] {
+  color: #67d89a;
+}
+
+.directory-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.directory-controls input,
+.directory-controls [role="group"] {
+  background: #0e1420;
+  border: 1px solid #2b3448;
+  border-radius: 9px;
+  color: #f4f6fb;
+  font: inherit;
+  font-size: 13px;
+}
+
+.directory-controls input {
+  min-width: 0;
+  padding: 11px 14px;
+}
+
+.directory-controls [role="group"] {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr 1fr;
+  font-weight: 700;
+  min-width: 320px;
+}
+
+.directory-controls .score-sort {
+  min-height: 38px;
+}
+
+.history-directory-card .directory-scoring {
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 14px;
+  padding-top: 12px;
+}
+
+.directory-scoring span {
+  color: #aeb8cb;
+  font-size: 10px;
+}
+
+@media (max-width: 1150px) {
+  .history-manager-table .history-manager-row > :first-child,
+  .season-score-table .history-row > :nth-child(2) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    background: #111725;
+    box-shadow: 5px 0 6px -5px #060a12;
+    padding: 5px;
+    overflow-wrap: anywhere;
+  }
+
+  .history-manager-table .history-manager-heading > :first-child,
+  .season-score-table .history-heading > :nth-child(2) {
+    background: #0e1420;
+  }
+}
+
+@media (max-width: 650px) {
+  .directory-controls input,
+  .directory-controls [role="group"] {
+    width: 100%;
+    min-width: 0;
+    font-size: 12px;
+  }
+
+  .history-manager-table .history-manager-row {
+    grid-template-columns: 98px 78px 82px 72px 58px 54px 48px 78px 82px 64px 90px 70px;
+    gap: 3px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .history-manager-section .history-manager-table {
+    min-width: 930px;
+  }
+
+  .season-score-table .history-row {
+    grid-template-columns: 32px 98px 125px 66px 74px 74px 58px 54px 48px 45px;
+    min-width: 735px;
+    gap: 3px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .history-manager-table .history-manager-heading,
+  .season-score-table .history-heading {
+    font-size: 9px;
+  }
+}

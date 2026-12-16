@@ -1,11 +1,18 @@
+import { useState } from 'react'
+import { ScoringHeaders, ScoringValues } from '../../components/history/ScoringColumns.jsx'
+import { useHistoryScoring } from '../../components/history/useHistoryScoring.js'
+import { compareScores, nextSort } from '../../utils/historyScoring.js'
 import { formatScore } from '../../utils/scoreDisplay.js'
 function SeasonHistory({
   activeSeason,
   activeHistoricalSeason,
   getManagerName,
+  onSelectManager,
   scopes,
   inclusionControl,
 }) {
+  const [sort, setSort] = useState({ key: 'position' })
+  const scores = useHistoryScoring(scopes, activeSeason, activeSeason)
   if(!activeHistoricalSeason)return <section><h1>League History</h1>{inclusionControl}<p>No eligible seasons. Include Current Season to view available games.</p></section>
   const provisional=Boolean(activeHistoricalSeason.integration && !activeHistoricalSeason.integration.leagueSeasonComplete)
   const regularComplete=activeHistoricalSeason.integration?.regularSeasonComplete??true
@@ -154,6 +161,13 @@ function SeasonHistory({
         (a, b) =>
           b.pointDifferential - a.pointDifferential
       )[0]
+
+  const standings = [...activeHistoricalSeason.standings]
+    .sort((a, b) => b.wins - a.wins || b.pointsFor - a.pointsFor)
+    .map((team, index) => ({ ...team, position: index + 1, scoring: scores.get(team.managerId) }))
+  if (sort.key !== 'position') {
+    standings.sort((a, b) => compareScores(a.scoring?.[sort.key], b.scoring?.[sort.key], sort.direction))
+  }
 
   return (
     <section>
@@ -348,39 +362,33 @@ function SeasonHistory({
           <h2>{activeSeason} {regularComplete ? 'Regular Season' : 'Standings · Provisional'}</h2>
         </div>
 
-        <div className="history-table">
+        <div className="history-table season-score-table">
           <div className="history-row history-heading">
-            <div>{regularComplete ? '#' : 'NOW'}</div>
+            <button type="button" className="score-sort" aria-label="Restore standings order"
+              onClick={() => setSort({ key: 'position' })}>{regularComplete ? '#' : 'NOW'}</button>
             <div>TEAM</div>
             <div>MANAGER</div>
             <div>RECORD</div>
             <div>PF</div>
             <div>PA</div>
+            <ScoringHeaders sort={sort} onSort={key => setSort(current => nextSort(current, key))} />
             <div>xW</div>
           </div>
 
-          {[...activeHistoricalSeason.standings]
-  .sort((a, b) => {
-    if (b.wins !== a.wins) {
-      return b.wins - a.wins
-    }
-
-    return b.pointsFor - a.pointsFor
-  })
-  .map((team, index) => (
+          {standings.map(team => (
               <div
                 className="history-row"
                 key={team.managerId}
               >
-                <div>{index + 1}</div>
+                <div>{team.position}</div>
 
                 <div className="team-name">
                   {team.teamName}
                 </div>
 
-                <div>
+                <button type="button" className="history-manager-name" onClick={() => onSelectManager(team.managerId)}>
                   {getManagerName(team.managerId)}
-                </div>
+                </button>
 
                 <div>
                   {team.wins}-{team.losses}{provisional?`-${team.ties}`:''}
@@ -394,6 +402,7 @@ function SeasonHistory({
                   {formatScore(team.pointsAgainst)}
                 </div>
 
+                <ScoringValues row={team.scoring} />
                 <div>
                   {historicalExpectedWins[
                     team.managerId
