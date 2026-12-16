@@ -2387,6 +2387,52 @@ button.history-manager-name:hover {
    HISTORY — MANAGER SEASON HISTORY
    ======================================== */
 
+.profile-scoring {
+  border-top: 1px solid #232b3c;
+  padding: 16px 20px;
+}
+
+.profile-scoring-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  font-size: 12px;
+  color: #aeb8cb;
+}
+
+.profile-scoring h3, .profile-scoring dd {
+  margin: 0;
+  font-size: inherit;
+}
+
+.profile-scoring summary {
+  color: #80cfb9;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.profile-scoring p {
+  line-height: 1.6;
+  margin: 6px 0 0;
+}
+
+.profile-scoring dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 14px 0 0;
+  color: #f4f6fb;
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.profile-scoring dt {
+  color: #aeb8cb;
+  font-size: 11px;
+  margin-bottom: 5px;
+}
+
 .history-profile-seasons {
   overflow: hidden;
   border: 1px solid #232b3c;
@@ -2399,20 +2445,14 @@ button.history-manager-name:hover {
 }
 
 .history-profile-season-table {
-  min-width: 900px;
+  min-width: 980px;
 }
 
 .history-profile-season-row {
   display: grid;
   grid-template-columns:
-    70px
-    minmax(170px, 1.6fr)
-    90px
-    80px
-    100px
-    75px
-    90px
-    105px;
+    78px minmax(170px, 1fr) 76px 64px 92px
+    repeat(3, 64px) 78px 82px;
   gap: 12px;
   align-items: center;
   min-height: 50px;
@@ -2420,6 +2460,29 @@ button.history-manager-name:hover {
   border-bottom: 1px solid #20283a;
   color: #aeb8cb;
   font-size: 13px;
+}
+
+/* Keep the season visible when the scoring columns scroll into view. */
+.history-profile-season-row > :first-child {
+  position: sticky;
+  left: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: #111725;
+}
+
+.history-profile-season-heading > :first-child {
+  background: #0e1420;
+}
+
+@media (max-width: 600px) {
+  .history-profile-season-row {
+    gap: 8px;
+    grid-template-columns: 70px minmax(170px, 1fr) 76px 64px 92px
+      repeat(3, 56px) 78px 82px;
+  }
 }
 
 .history-profile-season-row:last-child {
