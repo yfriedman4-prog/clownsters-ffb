@@ -5,6 +5,11 @@
     "importedFrom": "FRB CSV export"
   },
   "seasonStatus": "in_progress",
+  "lifecycle": {
+    "phase": "postseason_pending",
+    "regularSeasonComplete": true,
+    "leagueSeasonComplete": false
+  },
   "completedThroughWeek": 14,
   "regularSeasonWeeks": 14,
   "regularSeasonStartWeek": 1,

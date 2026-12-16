@@ -172,6 +172,7 @@ function SeasonHistory({
       </div>
 
       {inclusionControl}
+      {provisional && <p className="history-scope-note">{activeSeason} Podium · Pending final playoff results</p>}
       {showPodium && <>
       <div className="history-section-header">
         <div className="eyebrow">FINAL RESULTS</div>
@@ -344,12 +345,12 @@ function SeasonHistory({
           <div className="eyebrow">
             REGULAR SEASON STANDINGS
           </div>
-          <h2>{activeSeason} {provisional?'Standings · Provisional':'Regular Season'}</h2>
+          <h2>{activeSeason} {regularComplete ? 'Regular Season' : 'Standings · Provisional'}</h2>
         </div>
 
         <div className="history-table">
           <div className="history-row history-heading">
-            <div>{provisional?'NOW':'#'}</div>
+            <div>{regularComplete ? '#' : 'NOW'}</div>
             <div>TEAM</div>
             <div>MANAGER</div>
             <div>RECORD</div>

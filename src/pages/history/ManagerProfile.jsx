@@ -1,6 +1,6 @@
 import { formatScore, formatRawPPG, formatPPGPlus } from '../../utils/scoreDisplay.js'
 import { useMemo } from 'react'
-import { buildScoringNormalization } from '../../utils/scoringAnalytics'
+import { normalizeScoringScopes } from '../../utils/scoringAnalytics'
 import HeadToHeadCards from './HeadToHeadCards'
 import { getManagerProfile } from '../../utils/managerAnalytics'
 
@@ -15,11 +15,11 @@ function ManagerProfile({
   inclusionControl,
     backLabel = 'Overview',
 }) {
-  // Keep the comparison cohort fixed even when the profile includes live results.
   const scoring = useMemo(
-    () => buildScoringNormalization(scopes.completedLeagueSeasons, scopes.canonicalManagerIds),
+    () => normalizeScoringScopes(scopes),
     [scopes]
   )
+  const through = scoring.seasons.at(-1)?.season
   const historical = scoring.careers.find(row => row.managerId === managerId)
   const scoringByYear = new Map(scoring.managerSeasons
     .filter(row => row.managerId === managerId)
@@ -154,13 +154,13 @@ function ManagerProfile({
         {historical && (
           <section className="profile-scoring" aria-label="Historical career scoring">
             <div className="profile-scoring-heading">
-              <h3>Historical scoring · {historical.games} GP through 2025</h3>
+              <h3>Historical scoring · {historical.games} GP through {through}</h3>
               <details>
                 <summary>Scoring guide</summary>
                 <p><b>Raw PPG</b> is actual regular-season points per game.
                   {' '}<b>aPPG</b> adjusts each season to the fixed 2018–2025 scoring average.
                   {' '}<b>PPG+</b> compares scoring with each season’s league average. 100 is average.
-                  {' '}Adjusted figures exclude 2026 and do not change game results.</p>
+                  {' '}These metrics cover completed regular seasons through {through}. Playoff games are excluded.</p>
               </details>
             </div>
             <dl>
@@ -271,9 +271,11 @@ function ManagerProfile({
         const scoringRow = scoringByYear.get(season.season)
         const record = `${season.wins}-${season.losses}${season.inProgress||season.ties>0?`-${season.ties}`:''}`
 
-        let finishLabel = '—'
+        let finishLabel = season.inProgress ? 'Pending' : '—'
         let finishClass = ''
 
+        const madePlayoffs = season.madePlayoffs ?? (season.qualification === 'qualified'
+          ? true : season.qualification === 'not_qualified' ? false : null)
         if (season.finish === 1) {
           finishLabel = 'Champion'
           finishClass = 'champion'
@@ -314,12 +316,12 @@ function ManagerProfile({
 
             <div
               className={
-                season.madePlayoffs===null?'history-profile-playoff-pending':season.madePlayoffs
+                madePlayoffs === null ? 'history-profile-playoff-pending' : madePlayoffs
                   ? 'history-profile-playoff-yes'
                   : 'history-profile-playoff-no'
               }
             >
-              {season.madePlayoffs===null?'Pending':season.madePlayoffs?'Yes':'—'}
+              {madePlayoffs === null ? 'Pending' : madePlayoffs ? 'Yes' : '—'}
             </div>
 
             <div
