@@ -1,3 +1,5 @@
+import { buildGameRecordRows } from './recordAnalytics.js'
+import { buildHistoryScopes, LEGACY_COMPLETED_SEASONS } from './historyScopes.js'
 import {addScores,sumScores} from './scoringCents.js'
 import { embeddedH2HSeasons } from './historyIntegration.js'
 
@@ -97,4 +99,91 @@ export function buildScoringHeatmap(historicalSeasons, startYear, endYear, {scop
     const seasonData = Object.values(historicalSeasons).find((season) => season.season === row.season)
     return { ...row, teamNames: Object.fromEntries((seasonData?.seasonTeams ?? []).map((team) => [team.managerId, team.teamName])) }
   })
+}
+
+// Fixed 2018–2025 team-game mean. Never rebase when a new season is added.
+export const REFERENCE_PPG = 132.171559633
+export const MIN_ADJUSTED_CAREER_GAMES = 50
+
+export function normalizationMultiplier(leaguePPG) {
+  if (!Number.isFinite(leaguePPG) || leaguePPG <= 0) throw new RangeError('Expected positive league PPG')
+  return REFERENCE_PPG / leaguePPG
+}
+
+export function adjustedGameScore(score, multiplier) {
+  if (!Number.isFinite(score) || !Number.isFinite(multiplier) || multiplier <= 0) {
+    throw new RangeError('Invalid game score or multiplier')
+  }
+  return score * multiplier
+}
+
+export function ppgPlus(adjustedPPG) {
+  if (!Number.isFinite(adjustedPPG)) throw new RangeError('Invalid adjusted PPG')
+  return adjustedPPG / REFERENCE_PPG * 100
+}
+
+export function eligibleForAdjustedCareer(games) {
+  return Number.isInteger(games) && games >= MIN_ADJUSTED_CAREER_GAMES
+}
+
+export function buildAdjustedLeaderboard(careers) {
+  return careers.filter(row => eligibleForAdjustedCareer(row.games))
+    .sort((a, b) => b.adjustedPPG - a.adjustedPPG)
+}
+
+function summarizeScores(rows) {
+  const games = rows.length
+  const points = sumScores(rows.map(row => row.score))
+  const adjustedPoints = rows.reduce((sum, row) => sum + row.adjustedScore, 0)
+  const adjustedPPG = adjustedPoints / games
+  return { games, points, rawPPG: points / games, adjustedPoints, adjustedPPG, ppgPlus: ppgPlus(adjustedPPG) }
+}
+
+// Group the same team-game observations for both scopes so a short season
+// contributes only its actual games, even when a manager changed team names.
+function managerScoring(rows, bySeason) {
+  const groups = new Map()
+  for (const row of rows) {
+    const key = bySeason ? `${row.season}:${row.managerId}` : row.managerId
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(row)
+  }
+  return Array.from(groups.values(), games => {
+    const { managerId, season, teamName } = games[0]
+    const identity = bySeason ? { managerId, season, teamName } : { managerId }
+    return { ...identity, ...summarizeScores(games) }
+  })
+}
+
+export function buildManagerSeasonScoring(games) {
+  return managerScoring(games, true)
+}
+
+export function buildManagerCareerScoring(games) {
+  return managerScoring(games, false)
+}
+
+export function leagueScoringAverage(rows) {
+  if (!rows.length) throw new RangeError('No team-game scores')
+  return sumScores(rows.map(row => row.score)) / rows.length
+}
+
+/** Pass canonical history and permanent IDs from managers.json. No settings or live scores are needed. */
+export function buildScoringNormalization(history, managerIds) {
+  const historical = Object.values(history).filter(s => s.season <= 2025 && LEGACY_COMPLETED_SEASONS.includes(s.season))
+  const { completedLeagueSeasons } = buildHistoryScopes(historical, { managerIds })
+  const games = []
+  const seasons = []
+  for (const season of Object.values(completedLeagueSeasons)) {
+    const rows = buildGameRecordRows([season])
+    const leaguePPG = leagueScoringAverage(rows)
+    const multiplier = normalizationMultiplier(leaguePPG)
+    seasons.push({ season: season.season, games: rows.length, leaguePPG, multiplier })
+    for (const row of rows) {
+      games.push({ ...row, adjustedScore: adjustedGameScore(row.score, multiplier) })
+    }
+  }
+  const managerSeasons = buildManagerSeasonScoring(games)
+  const careers = buildManagerCareerScoring(games)
+  return { seasons, games, managerSeasons, careers, leaderboard: buildAdjustedLeaderboard(careers) }
 }
