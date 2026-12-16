@@ -1,5 +1,5 @@
 import { buildGameRecordRows } from './recordAnalytics.js'
-import { buildHistoryScopes, LEGACY_COMPLETED_SEASONS } from './historyScopes.js'
+import { buildHistoryScopes } from './historyScopes.js'
 import {addScores,sumScores} from './scoringCents.js'
 import { embeddedH2HSeasons } from './historyIntegration.js'
 
@@ -169,12 +169,17 @@ export function leagueScoringAverage(rows) {
 }
 
 /** Pass canonical history and permanent IDs from managers.json. No settings or live scores are needed. */
-export function buildScoringNormalization(history, managerIds) {
-  const historical = Object.values(history).filter(s => s.season <= 2025 && LEGACY_COMPLETED_SEASONS.includes(s.season))
-  const { completedLeagueSeasons } = buildHistoryScopes(historical, { managerIds })
+export function buildScoringNormalization(history, managerIds, { includeCurrentSeason = false } = {}) {
+  return normalizeScoringScopes(buildHistoryScopes(history, { managerIds, includeCurrentSeason }))
+}
+
+// Coverage follows the history switch. Certification remains independent of it.
+// buildHistoryScopes validates every expected participant and completed score.
+export function normalizeScoringScopes(scopes) {
   const games = []
   const seasons = []
-  for (const season of Object.values(completedLeagueSeasons)) {
+  for (const season of Object.values(scopes.gameEligibleSeasons)) {
+    if (!scopes.completedRegularSeasons[season.season]) continue
     const rows = buildGameRecordRows([season])
     const leaguePPG = leagueScoringAverage(rows)
     const multiplier = normalizationMultiplier(leaguePPG)

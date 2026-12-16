@@ -558,20 +558,20 @@ const podiumLeaders = historyStats.leaders.podiums
             {formatRawPPG(manager)}
           </div>
           <div>
-  {manager.playoffAppearances}
+  {manager.playoffEligibleSeasons === 0 ? 'Pending' : manager.playoffAppearances}
 </div>
 
 <div>
-  {manager.playoffPercentage.toFixed(1)}%
+  {manager.playoffEligibleSeasons === 0 ? 'Pending' : `${manager.playoffPercentage.toFixed(1)}%`}
 </div>
 
           <div className="history-manager-title-count">
-            {manager.championships}
+            {manager.completedSeasons === 0 ? 'Pending' : manager.championships}
           </div>
 
-          <div>{manager.runnerUps}</div>
+          <div>{manager.completedSeasons === 0 ? 'Pending' : manager.runnerUps}</div>
 
-          <div>{manager.podiums}</div>
+          <div>{manager.completedSeasons === 0 ? 'Pending' : manager.podiums}</div>
         </div>
       ))}
     </div>

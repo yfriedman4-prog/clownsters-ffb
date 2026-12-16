@@ -18,7 +18,7 @@ test('fixed High School and Revival definitions remain unchanged while scope res
 test('inclusion preference and lifecycle eligibility control resolved years, not the calendar',()=>{
  const off=buildHistoryScopes(history,{managerIds,includeCurrentSeason:false})
  assert.equal(resolve(off.gameEligibleSeasons).modern.end,2025)
- const next=structuredClone(history[2026]);next.season=2031
+ const next=structuredClone(history[2026]);next.season=2031;delete next.lifecycle // A future cutoff alone is not certification.
  const all={...history};delete all[2026];all[2031]=next
  const future=buildHistoryScopes(all,{managerIds})
  assert.equal(resolve(future.gameEligibleSeasons).modern.end,2031)
