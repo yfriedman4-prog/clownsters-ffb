@@ -1,6 +1,7 @@
+import { scoringMethodology, scoringRegime } from '../config/scoringRegimes.js'
 import { buildGameRecordRows } from './recordAnalytics.js'
 import { buildHistoryScopes } from './historyScopes.js'
-import {addScores,sumScores} from './scoringCents.js'
+import { addCents, addScores, fromCents, sumScores, toCents } from './scoringCents.js'
 import { embeddedH2HSeasons } from './historyIntegration.js'
 
 // Reuse the unified completed-game projection; unscoped callers retain legacy behavior.
@@ -101,13 +102,17 @@ export function buildScoringHeatmap(historicalSeasons, startYear, endYear, {scop
   })
 }
 
-// Fixed 2018–2025 team-game mean. Never rebase when a new season is added.
-export const REFERENCE_PPG = 132.171559633
+export const REFERENCE_PPG = scoringMethodology.reference.ppg
 export const MIN_ADJUSTED_CAREER_GAMES = 50
 
-export function normalizationMultiplier(leaguePPG) {
-  if (!Number.isFinite(leaguePPG) || leaguePPG <= 0) throw new RangeError('Expected positive league PPG')
-  return REFERENCE_PPG / leaguePPG
+function calibrationFor(year, approvedModernSeasons) {
+  const regime = scoringRegime(year, approvedModernSeasons)
+  const multiplier = regime === null ? null : scoringMethodology.regimes[regime].multiplier
+  return { regime, multiplier, normalizationStatus: regime === null ? 'pending' : 'approved' }
+}
+
+export function normalizationMultiplier(year, approvedModernSeasons) {
+  return calibrationFor(year, approvedModernSeasons).multiplier
 }
 
 export function adjustedGameScore(score, multiplier) {
@@ -117,9 +122,10 @@ export function adjustedGameScore(score, multiplier) {
   return score * multiplier
 }
 
-export function ppgPlus(adjustedPPG) {
-  if (!Number.isFinite(adjustedPPG)) throw new RangeError('Invalid adjusted PPG')
-  return adjustedPPG / REFERENCE_PPG * 100
+export function ppgPlus(score, leaguePPG) {
+  if (!Number.isFinite(score)) throw new RangeError('Invalid score')
+  if (!Number.isFinite(leaguePPG) || leaguePPG <= 0) throw new RangeError('Expected positive league PPG')
+  return score / leaguePPG * 100
 }
 
 export function eligibleForAdjustedCareer(games) {
@@ -127,16 +133,49 @@ export function eligibleForAdjustedCareer(games) {
 }
 
 export function buildAdjustedLeaderboard(careers) {
-  return careers.filter(row => eligibleForAdjustedCareer(row.games))
+  const eligible = careers.filter(row => eligibleForAdjustedCareer(row.games))
+  // A partial ranking would silently exclude qualifying managers.
+  if (eligible.some(row => !Number.isFinite(row.adjustedPPG))) return null
+  return eligible
     .sort((a, b) => b.adjustedPPG - a.adjustedPPG)
 }
 
 function summarizeScores(rows) {
   const games = rows.length
-  const points = sumScores(rows.map(row => row.score))
-  const adjustedPoints = rows.reduce((sum, row) => sum + row.adjustedScore, 0)
-  const adjustedPPG = adjustedPoints / games
-  return { games, points, rawPPG: points / games, adjustedPoints, adjustedPPG, ppgPlus: ppgPlus(adjustedPPG) }
+  // Sum actual cents once per year before applying either weight. This also
+  // applies to ranges rebuilt from the normalized game rows by historyScoring.
+  const annual = new Map()
+  let cents = 0
+  let indexGames = 0
+  for (const { season, multiplier, leaguePPG, score } of rows) {
+    const year = annual.get(season) ?? { multiplier, leaguePPG, cents: 0 }
+    const value = toCents(score)
+    if (leaguePPG !== null) indexGames++
+    year.cents = addCents(year.cents, value)
+    cents = addCents(cents, value)
+    annual.set(season, year)
+  }
+
+  const points = fromCents(cents)
+  let indexTotal = 0
+  let adjusted = 0
+  let pending = false
+  let unchanged = true
+  for (const year of annual.values()) {
+    const total = fromCents(year.cents)
+    if (year.leaguePPG !== null) indexTotal += ppgPlus(total, year.leaguePPG)
+    if (year.multiplier === null) pending = true
+    else adjusted += adjustedGameScore(total, year.multiplier)
+    if (year.multiplier !== 1) unchanged = false
+  }
+  // Use the exact cent total for Modern-only careers, including multi-year ranges.
+  const adjustedPoints = pending ? null : unchanged ? points : adjusted
+  return {
+    games, points, rawPPG: points / games, adjustedPoints,
+    adjustedPPG: pending ? null : adjustedPoints / games,
+    ppgPlus: indexGames ? indexTotal / indexGames : null,
+    normalizationStatus: pending ? 'pending' : 'approved',
+  }
 }
 
 // Group the same team-game observations for both scopes so a short season
@@ -169,26 +208,37 @@ export function leagueScoringAverage(rows) {
 }
 
 /** Pass canonical history and permanent IDs from managers.json. No settings or live scores are needed. */
-export function buildScoringNormalization(history, managerIds, { includeCurrentSeason = false } = {}) {
-  return normalizeScoringScopes(buildHistoryScopes(history, { managerIds, includeCurrentSeason }))
+export function buildScoringNormalization(history, managerIds, {
+  includeCurrentSeason = false, approvedModernSeasons,
+} = {}) {
+  const scopes = buildHistoryScopes(history, { managerIds, includeCurrentSeason })
+  return normalizeScoringScopes(scopes, { approvedModernSeasons })
 }
 
 // Coverage follows the history switch. Certification remains independent of it.
 // buildHistoryScopes validates every expected participant and completed score.
-export function normalizeScoringScopes(scopes) {
+export function normalizeScoringScopes(scopes, { approvedModernSeasons } = {}) {
   const games = []
   const seasons = []
-  for (const season of Object.values(scopes.gameEligibleSeasons)) {
-    if (!scopes.completedRegularSeasons[season.season]) continue
+  // Observed games count for career scoring immediately. Only PPG+ needs
+  // the certified annual denominator. Never include scheduled placeholders.
+  for (const season of Object.values(embeddedH2HSeasons(scopes))) {
     const rows = buildGameRecordRows([season])
-    const leaguePPG = leagueScoringAverage(rows)
-    const multiplier = normalizationMultiplier(leaguePPG)
-    seasons.push({ season: season.season, games: rows.length, leaguePPG, multiplier })
+    if (!rows.length) continue
+    const leaguePPG = scopes.completedRegularSeasons[season.season] ? leagueScoringAverage(rows) : null
+    const calibration = { leaguePPG, ...calibrationFor(season.season, approvedModernSeasons) }
+    const { multiplier } = calibration
+    seasons.push({ season: season.season, games: rows.length, ...calibration })
     for (const row of rows) {
-      games.push({ ...row, adjustedScore: adjustedGameScore(row.score, multiplier) })
+      const adjustedScore = multiplier === null ? null : adjustedGameScore(row.score, multiplier)
+      games.push({ ...row, ...calibration, adjustedScore })
     }
   }
   const managerSeasons = buildManagerSeasonScoring(games)
   const careers = buildManagerCareerScoring(games)
-  return { seasons, games, managerSeasons, careers, leaderboard: buildAdjustedLeaderboard(careers) }
+  const leaderboard = buildAdjustedLeaderboard(careers)
+  return {
+    seasons, games, managerSeasons, careers, leaderboard,
+    leaderboardStatus: leaderboard === null ? 'pending' : 'approved',
+  }
 }

@@ -1,6 +1,5 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import { loadHistory } from './helpers/historyBaseline.mjs'
 import { observations } from './helpers/canonicalObservations.mjs'
@@ -25,21 +24,53 @@ test('both scopes preserve approved historical scores, manager seasons and 29 ca
   for (const key of ['games', 'seasons', 'managerSeasons']) {
     assert.deepEqual(after[key].filter(r => r.season <= 2025), before[key])
   }
-  // Full-precision career output captured on main at 9786d42.
-  assert.equal(createHash('sha256').update(JSON.stringify(before.careers)).digest('hex'),
-    '9811532725508d6bca72a2bf55357b558bb7a28f266c508f1933e3baf37836e2')
+  // Independent full-precision historical benchmarks from the approved Model E fixtures.
+  const expected = {
+    "yaakov": 135.16285993128875,
+    "feiger": 130.215596261568,
+    "adir": 134.808303573004,
+    "jon-alport": 126.97752740010064,
+    "hasten": 129.3288975667772,
+    "shefler": 127.89220727673549,
+    "finn": 140.53821256802019,
+    "redlich": 129.06280451492646,
+    "jeremy": 132.97207078913996,
+    "jeff": 137.14900616730927,
+    "benji-r": 129.3862543472137,
+    "q": 107.30275946716881,
+    "max": 129.213556779783,
+    "daniel-dunietz": 98.25296513545086,
+    "sheppy": 121.8950261692973,
+    "korman": 130.58123949159932,
+    "jonathan": 126.57236915974447,
+    "halpert": 138.15212966306999,
+    "gutstein": 120.76784021202536,
+    "kotsias": 132.29736046607096,
+    "benjy": 135.95279184647313,
+    "jacob": 135.64800224263283,
+    "avi-aaron": 133.72193315963324,
+    "spornstarr": 133.72760845637603,
+    "massey": 134.26614320477483,
+    "alex": 127.07201754395368,
+    "yair": 131.2590052093178,
+    "yaron": 132.89821679043064,
+    "reoven": 133.2370642201835
+  }
+  for (const row of before.careers) {
+    assert.ok(Math.abs(row.adjustedPPG - expected[row.managerId]) < 1e-10, row.managerId)
+  }
 })
 
-test('84 matchups yield 168 unique team-games normalized to the fixed baseline', () => {
-  assert.equal(REFERENCE_PPG, 132.171559633)
+test('84 matchups yield 168 unique team-games unchanged under the Modern regime', () => {
+  assert.equal(REFERENCE_PPG, 3249101 / 24600)
   const games = after.games.filter(g => g.season === 2026)
   assert.equal(current.games.length, 84)
   assert.equal(new Set(games.map(g => g.week + ':' + g.managerId)).size, 168)
   const season = after.seasons.at(-1)
   close(season.leaguePPG, 22065.66 / 168)
-  close(season.multiplier, REFERENCE_PPG / current.ppg)
+  assert.equal(season.multiplier, 1)
   const mean = games.reduce((n, g) => n + g.adjustedScore, 0) / 168
-  close(mean, REFERENCE_PPG)
+  close(mean, current.ppg)
   const rows = after.managerSeasons.filter(r => r.season === 2026)
   assert.equal(rows.length, 12)
   close(rows.reduce((n, r) => n + r.ppgPlus, 0) / 12, 100)
@@ -83,7 +114,7 @@ test('profiles and official eligibility follow game-weighted coverage while achi
       assert.equal(row.games, profile.career.games)
       close(row.rawPPG, profile.career.pointsFor / row.games)
       close(row.adjustedPPG, (old.adjustedPoints + (extra?.adjustedPoints ?? 0)) / row.games)
-      close(row.ppgPlus, row.adjustedPPG / REFERENCE_PPG * 100)
+      close(row.ppgPlus, (old.ppgPlus * old.games + (extra?.points ?? 0) / current.ppg * 100) / row.games)
       const active = profile.seasons.find(s => s.season === 2026)
       assert.equal(Boolean(active), Boolean(extra))
       if (active) assert.deepEqual([active.finish, active.madePlayoffs], [null, null])
@@ -91,12 +122,26 @@ test('profiles and official eligibility follow game-weighted coverage while achi
   }
 })
 
-test('uncertified seasons are excluded and invalid certified schedules rejected', () => {
+test('uncertified games count for approved career scoring only once played and invalid certified schedules are rejected', () => {
   const validate = current => buildScoringNormalization({ ...history, 2026: current }, managerIds, { includeCurrentSeason: true })
   const partial = structuredClone(history[2026])
   delete partial.lifecycle
   partial.completedThroughWeek = 13
-  assert.deepEqual(validate(partial), before)
+  const observed = validate(partial)
+  assert.deepEqual(observed.games.filter(g => g.season < 2026), before.games)
+  assert.equal(observed.games.length, before.games.length + 13 * 12)
+  assert.equal(observed.seasons.at(-1).leaguePPG, null)
+  for (const row of observed.managerSeasons.filter(r => r.season === 2026)) {
+    assert.equal(row.games, 13)
+    assert.equal(row.adjustedPPG, row.rawPPG)
+    assert.equal(row.ppgPlus, null)
+  }
+  for (const row of observed.careers) {
+    const previous = before.careers.find(r => r.managerId === row.managerId)
+    assert.equal(row.ppgPlus, previous.ppgPlus)
+    const extra = observed.managerSeasons.find(r => r.season === 2026 && r.managerId === row.managerId)
+    close(row.adjustedPPG, (previous.adjustedPoints + (extra?.points ?? 0)) / row.games)
+  }
   for (const mutate of [
     s => s.matchups.pop(),
     s => s.matchups.push(s.matchups[0]),

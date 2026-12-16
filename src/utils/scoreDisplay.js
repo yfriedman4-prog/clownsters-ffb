@@ -8,6 +8,10 @@ export function formatScore(value) {
   return Number.isFinite(value) ? points.format(value === 0 ? 0 : value) : '—'
 }
 
+export function formatAdjustedPPG(row) {
+  return row?.normalizationStatus === 'pending' ? 'Pending' : formatScore(row?.adjustedPPG)
+}
+
 export function formatPPGPlus(value) {
   return Number.isFinite(value) ? value.toFixed(1) : '—'
 }
