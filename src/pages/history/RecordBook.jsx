@@ -1,7 +1,8 @@
-import { formatScore, formatRawPPG } from '../../utils/scoreDisplay.js'
+import { formatAdjustedPPG, formatScore, formatRawPPG } from '../../utils/scoreDisplay.js'
 import { useMemo, useState } from 'react'
 import { buildRecordBook } from '../../utils/recordAnalytics'
 
+import { buildScoringRecords, formatRelativeScore } from '../../utils/recordScoring.js'
 import { resolveLeagueEras } from '../../config/leagueEras.js'
 
 function filterRecordSeasons(historicalSeasons, eraId) {
@@ -114,6 +115,8 @@ const RECORD_SECTIONS = [
 function formatValue(row, record) {
   const value = row[record.field]
   if (value == null) return '—'
+  if (record.field === 'relativePercent') return formatRelativeScore(value)
+  if (record.field === 'adjustedPPG') return formatAdjustedPPG(row)
   if (record.field === 'pointsPerGame') return formatRawPPG(row)
   if (record.scoring) return formatScore(value)
   return `${Number(value).toLocaleString()}${record.suffix ?? ''}`
@@ -157,18 +160,45 @@ function RecordIcon({ record }) {
   </span>
 }
 
+function RelativeNotice({ record }) {
+  if (!record.pendingYears?.length) return null
+  return <span className="record-pending">
+    {record.pendingYears.join(', ')} Relative results pending regular-season completion.
+  </span>
+}
+
+function RelativeDetails({ row }) {
+  return <span className="record-relative-details">
+    {formatScore(row.score)} pts · {formatScore(row.leaguePPG)} season avg
+  </span>
+}
+
 function RecordCard({ sectionId, record, holders, expanded, onToggle, getManagerName }) {
   const primary = holders[0]
-  if (!primary) return null
+  if (!primary && !record.mode) return null
   return (
     <article className={`record-book-card ${expanded ? 'record-book-card-active' : ''}`}>
       <div className="record-book-card-summary">
         <RecordIcon record={record} />
         <div className="record-book-card-label">{record.label}</div>
-        <div className="record-book-card-value">{formatValue(primary, record)}</div>
+        {record.mode && (
+          <div className="record-scoring-mode" role="group" aria-label={record.mode.label}>
+            {['Raw', record.mode.alternative].map(option => (
+              <button type="button" key={option} aria-pressed={record.mode.active === option}
+                onClick={() => record.mode.select(option)}>{option}</button>
+            ))}
+          </div>
+        )}
+        <div className="record-book-card-value" aria-live={record.mode ? 'polite' : undefined}>
+          {primary ? formatValue(primary, record) : record.pending ? 'Pending' : '—'}
+        </div>
+        <RelativeNotice record={record} />
+        {record.pending && record.field === 'adjustedPPG' &&
+          <span className="record-pending">Adjusted scoring pending</span>}
         <div className="record-book-holders">
           {holders.map((holder) => (
             <div className="record-book-holder" key={`${holder.managerId}-${holder.season ?? 'career'}-${holder.week ?? ''}`}>
+              {record.field === 'relativePercent' && <RelativeDetails row={holder} />}
               <strong>{getManagerName(holder.managerId)}</strong>
               {sectionId === 'career' && <span>{holder.seasons} {holder.seasons === 1 ? 'season' : 'seasons'}</span>}
               {sectionId === 'season' && <span>{holder.season}{holder.teamName ? ` · ${holder.teamName}` : ''}</span>}
@@ -179,9 +209,9 @@ function RecordCard({ sectionId, record, holders, expanded, onToggle, getManager
             </div>
           ))}
         </div>
-        <button type="button" className="record-book-expand" aria-expanded={expanded} onClick={onToggle}>
+        {primary && <button type="button" className="record-book-expand" aria-expanded={expanded} onClick={onToggle}>
           {expanded ? 'Hide Leaders' : 'View Leaders'} <span aria-hidden="true">{expanded ? '−' : '↗'}</span>
-        </button>
+        </button>}
       </div>
     </article>
   )
@@ -198,10 +228,11 @@ function RecordLeaderboard({ sectionId, record, leaderboard, getManagerName, onC
       <div className="record-book-inline-header">
         <div>
           <div className="record-book-inline-eyebrow">{sectionId === 'career' ? 'CAREER RECORD' : sectionId === 'season' ? 'SINGLE-SEASON RECORD' : 'SINGLE-GAME RECORD'}</div>
-          <h3>{record.label} <span>· {periodLabel} Leaders</span></h3>
+          <h3>{record.label}{record.mode && ' · ' + record.mode.active} <span>· {periodLabel} Leaders</span></h3>
         </div>
         <button type="button" className="record-book-inline-close" onClick={onClose} aria-label={`Close ${record.label} leaderboard`}>✕</button>
       </div>
+      <RelativeNotice record={record} />
       <div className="record-book-inline-list">
         {rankedRows.map((row, index) => {
           const value = Number(row[record.field])
@@ -215,7 +246,9 @@ function RecordLeaderboard({ sectionId, record, leaderboard, getManagerName, onC
                   <strong className="record-book-inline-value">{formatValue(row, record)}</strong>
                 </div>
                 <div className="record-book-inline-track"><div className="record-book-inline-fill" style={{ width: `${width}%` }} /></div>
+                {record.field === 'relativePercent' && <RelativeDetails row={row} />}
                 <span className="record-book-inline-context">
+                  {sectionId === 'game' && record.mode && row.teamName && row.teamName + ' · '}
                   {sectionId === 'career' ? `${row.seasons} ${row.seasons === 1 ? 'season' : 'seasons'}` : sectionId === 'season' ? `${row.season}${row.teamName ? ` · ${row.teamName}` : ''}` : `${row.season} · Week ${row.week} · vs ${row.opponentTeamName ?? getManagerName(row.opponentManagerId)}`}
                 </span>
               </div>
@@ -229,37 +262,53 @@ function RecordLeaderboard({ sectionId, record, leaderboard, getManagerName, onC
 
 function RecordSection({ section, records, getManagerName, periodLabel }) {
   const [openId, setOpenId] = useState(null)
+  const [modes, setModes] = useState({})
+  const cards = section.records.map(record => {
+    const { id } = record
+    const alternate = records.alternates[section.id][id]
+    const active = modes[id] ?? 'Raw'
+    const mode = alternate && {
+      label: section.title + ' · ' + record.label,
+      alternative: section.id === 'game' ? 'Relative' : 'Adjusted',
+      active,
+      select: option => setModes(current => ({ ...current, [id]: option })),
+    }
+    const board = active === 'Raw'
+      ? { holders: records[section.id][id], leaderboard: records.leaderboards[section.id][id] }
+      : alternate
+    return { ...record, ...board, mode }
+  })
   const rows = []
   const columns = section.id === 'season' ? 3 : 4
-  for (let index = 0; index < section.records.length; index += columns) {
-    const group = section.records.slice(index, index + columns)
-    const openRecord = group.find((record) => record.id === openId)
+  for (let index = 0; index < cards.length; index += columns) {
+    const group = cards.slice(index, index + columns)
+    const openRecord = group.find((record) => record.id === openId && record.holders.length)
     rows.push(
       <div className="record-book-row-group" key={`${section.id}-${index}`}>
         <div className="record-book-desktop">
         <div className={`record-book-grid${section.id === 'season' ? ' record-book-grid-season' : ''}`}>
           {group.map((record) => (
             <RecordCard key={record.id} sectionId={section.id} record={record}
-              holders={records[section.id][record.id]}
-              expanded={openId === record.id}
+              holders={record.holders}
+              expanded={openId === record.id && !!record.holders.length}
               onToggle={() => setOpenId((current) => current === record.id ? null : record.id)}
               getManagerName={getManagerName} />
           ))}
         </div>
         {openRecord && <RecordLeaderboard sectionId={section.id} record={openRecord}
-          leaderboard={records.leaderboards[section.id][openRecord.id]} periodLabel={periodLabel}
+          leaderboard={openRecord.leaderboard} periodLabel={periodLabel}
           getManagerName={getManagerName} onClose={() => setOpenId(null)} />}
         </div>
         <div className="record-book-mobile">
           {group.map((record) => (
             <div className="record-book-mobile-item" key={record.id}>
               <RecordCard sectionId={section.id} record={record}
-                holders={records[section.id][record.id]}
-                expanded={openId === record.id}
+                holders={record.holders}
+                expanded={openId === record.id && !!record.holders.length}
                 onToggle={() => setOpenId((current) => current === record.id ? null : record.id)}
                 getManagerName={getManagerName} />
-              {openId === record.id && <RecordLeaderboard sectionId={section.id} record={record}
-                leaderboard={records.leaderboards[section.id][record.id]} periodLabel={periodLabel}
+              {openId === record.id && !!record.holders.length && <RecordLeaderboard sectionId={section.id} record={record}
+                leaderboard={record.leaderboard} periodLabel={periodLabel}
                 getManagerName={getManagerName} onClose={() => setOpenId(null)} />}
             </div>
           ))}
@@ -283,9 +332,12 @@ function RecordBook({
   const eras = resolveLeagueEras(scopes?.gameEligibleSeasons ?? historicalSeasons)
   const selectedPeriod = eras.find(era => era.id === selectedEra)
   const records = useMemo(() => {
-    if (!scopes) return buildRecordBook(filterRecordSeasons(historicalSeasons, selectedEra))
-    const period = resolveLeagueEras(scopes.gameEligibleSeasons).find(era => era.id === selectedEra)
-    return buildRecordBook(historicalSeasons, {scopes, startSeason: period.start ?? Infinity, endSeason: period.end ?? -Infinity})
+    const source = scopes ? historicalSeasons : filterRecordSeasons(historicalSeasons, selectedEra)
+    const period = resolveLeagueEras(scopes?.gameEligibleSeasons ?? source).find(era => era.id === selectedEra)
+    const { populations, ...raw } = buildRecordBook(source, {
+      scopes, startSeason: period.start ?? Infinity, endSeason: period.end ?? -Infinity, includePopulations: true,
+    })
+    return { ...raw, alternates: buildScoringRecords(populations) }
   }, [historicalSeasons, selectedEra, scopes])
 
   return (
@@ -300,7 +352,7 @@ function RecordBook({
       </div>
 
       {inclusionControl}
-      <p className="history-scope-note">Game and career totals use completed regular-season games; weekly highs require a fully observed week. Season records require regular-season completion. Career rates require three completed league seasons. Postseason achievements require finalization and verification.</p>
+      <p className="history-scope-note">Game and career totals use completed regular-season games; weekly highs require a fully observed week. Season records require regular-season completion. Career PPG requires 50 regular-season games in the selected period. Career win percentage requires three completed league seasons. Relative scores show the percentage above or below the full regular-season league average. Postseason achievements require finalization and verification.</p>
       <div className="record-book-era-filter" aria-label="Record Book period">
         <span className="record-book-era-filter-label">PERIOD</span>
         <div className="record-book-era-options">

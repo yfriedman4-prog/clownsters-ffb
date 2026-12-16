@@ -48,7 +48,9 @@ try {
   const sorts = async (selector, rows, positions) => {
     for (const [label, key] of metrics) {
       assert.ok(await button(label).getAttribute('aria-description'))
-      assert.ok(await button(label).getAttribute('title'))
+      const title = await button(label).getAttribute('title')
+      assert.ok(title)
+      if (key === 'adjustedPPG') assert.match(title, /Fixed multipliers.*2018–2026/)
       for (const sign of [1,-1]) {
         await click(label)
         const sorted = await verify(selector, rows, positions)
@@ -107,7 +109,12 @@ try {
         const rows = buildManagerCareerScoring(scoring.games.filter(g => g.season >= start && g.season <= end))
         const sorted = await verify(overview,rows)
         assert.ok(sorted.every((r,i) => !i || sorted[i-1].adjustedPPG >= r.adjustedPPG))
-        if (label === 'High School') await shot('school')
+        if (label === 'High School') {
+          const jeff = sorted.find(row => row.managerId === 'jeff')
+          assert.ok(Math.abs(jeff.adjustedPPG - 142.54112889332865) < 1e-10)
+          assert.equal(formatScore(jeff.adjustedPPG), '142.54')
+          await shot('school')
+        }
       }
       await back(p.locator('.history-manager-link'))
       await click('Seasons')
@@ -126,6 +133,8 @@ try {
           }
           await sorts(season,rows,positions)
           await click('Restore standings order')
+          const restored = await verify(season,rows,positions)
+          assert.deepEqual(restored.map(r => r.managerId), [...positions.keys()])
         }
       }
       const selected = await select.inputValue()

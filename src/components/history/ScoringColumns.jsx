@@ -1,9 +1,9 @@
-import { formatScore, formatPPGPlus } from '../../utils/scoreDisplay.js'
+import { formatAdjustedPPG, formatScore, formatPPGPlus } from '../../utils/scoreDisplay.js'
 
 const metrics = [
-  ['rawPPG', 'Raw PPG', 'Actual fantasy points per regular-season game.', formatScore],
-  ['adjustedPPG', 'aPPG', 'Points per game adjusted to the fixed 2018–2025 scoring baseline.', formatScore],
-  ['ppgPlus', 'PPG+', 'Scoring relative to each season’s league average. 100.0 is average.', formatPPGPlus],
+  ['rawPPG', 'Raw PPG', 'Actual fantasy points per regular-season game.', row => formatScore(row?.rawPPG)],
+  ['adjustedPPG', 'aPPG', 'Fixed multipliers adjust for scoring format. Modern scores stay unchanged. Calibration is fixed to 2018–2026.', formatAdjustedPPG],
+  ['ppgPlus', 'PPG+', 'Scoring relative to each completed regular season’s league average. 100.0 is average.', row => formatPPGPlus(row?.ppgPlus)],
 ]
 
 export function ScoringHeaders({ sort, onSort }) {
@@ -23,7 +23,7 @@ export function ScoringHeaders({ sort, onSort }) {
 export function ScoringValues({ row, labels = false }) {
   return metrics.map(([key, label, explanation, format]) => (
     <div key={key} className="history-score-value">
-      {labels ? <><span title={explanation}>{label}</span><strong>{format(row?.[key])}</strong></> : format(row?.[key])}
+      {labels ? <><span title={explanation}>{label}</span><strong>{format(row)}</strong></> : format(row)}
     </div>
   ))
 }

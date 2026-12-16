@@ -1,4 +1,4 @@
-import { formatScore, formatRawPPG, formatPPGPlus } from '../../utils/scoreDisplay.js'
+import { formatAdjustedPPG, formatScore, formatRawPPG, formatPPGPlus } from '../../utils/scoreDisplay.js'
 import { useMemo } from 'react'
 import { normalizeScoringScopes } from '../../utils/scoringAnalytics'
 import HeadToHeadCards from './HeadToHeadCards'
@@ -158,14 +158,15 @@ function ManagerProfile({
               <details>
                 <summary>Scoring guide</summary>
                 <p><b>Raw PPG</b> is actual regular-season points per game.
-                  {' '}<b>aPPG</b> adjusts each season to the fixed 2018–2025 scoring average.
+                  {' '}<b>aPPG</b> uses fixed multipliers for different scoring formats. Modern scores stay unchanged.
+                  The 2018–2026 calibration is frozen. This adjustment does not rescore individual players.
                   {' '}<b>PPG+</b> compares scoring with each season’s league average. 100 is average.
-                  {' '}These metrics cover completed regular seasons through {through}. Playoff games are excluded.</p>
+                  {' '}Raw PPG and aPPG cover completed regular-season games through {through}. PPG+ uses completed regular seasons only. Playoff games are excluded.</p>
               </details>
             </div>
             <dl>
               <div><dt>Raw PPG</dt><dd>{formatScore(historical.rawPPG)}</dd></div>
-              <div><dt>aPPG</dt><dd>{formatScore(historical.adjustedPPG)}</dd></div>
+              <div><dt>aPPG</dt><dd>{formatAdjustedPPG(historical)}</dd></div>
               <div><dt>PPG+</dt><dd>{formatPPGPlus(historical.ppgPlus)}</dd></div>
             </dl>
           </section>
@@ -311,7 +312,7 @@ function ManagerProfile({
             </div>
 
             <div>{formatScore(scoringRow?.rawPPG ?? season.pointsPerGame)}</div>
-            <div>{formatScore(scoringRow?.adjustedPPG)}</div>
+            <div>{formatAdjustedPPG(scoringRow)}</div>
             <div>{formatPPGPlus(scoringRow?.ppgPlus)}</div>
 
             <div

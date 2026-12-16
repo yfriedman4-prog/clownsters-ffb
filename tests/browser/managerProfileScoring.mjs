@@ -9,12 +9,12 @@ fs.mkdirSync(out, { recursive: true })
 const { managers } = JSON.parse(fs.readFileSync('src/data/history/managers.json'))
 const names = new Map(managers.map(m => [m.id, m.displayName]))
 const benchmarks = {
-  finn: [51, '116.35', '140.64', '106.4'],
-  halpert: [187, '133.65', '137.99', '104.4'],
-  jeff: [93, '124.39', '137.84', '104.3'],
+  finn: [51, '116.35', '140.54', '106.4'],
+  halpert: [187, '133.65', '138.15', '104.4'],
+  jeff: [93, '124.39', '137.15', '104.3'],
   yaakov: [238, '126.51', '135.16', '102.3'],
-  massey: [39, '123.61', '137.34', '103.9'],
-  'daniel-dunietz': [12, '54.13', '98.32', '74.4'],
+  massey: [39, '123.61', '134.27', '103.9'],
+  'daniel-dunietz': [12, '54.13', '98.25', '74.4'],
 }
 const metrics = row => [row.rawPPG.toFixed(2), row.adjustedPPG.toFixed(2), row.ppgPlus.toFixed(1)]
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium' })
@@ -61,6 +61,7 @@ try {
         if (id === 'yaakov') {
           await scoring.locator('summary').click()
           assert.ok(await scoring.locator('p').isVisible())
+          assert.match(await scoring.locator('p').textContent(), /fixed multipliers.*2018–2026/s)
           await scoring.locator('summary').click()
         }
         if ([1440, 390].includes(width) && ['yaakov', 'daniel-dunietz'].includes(id)) {

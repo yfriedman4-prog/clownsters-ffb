@@ -3670,3 +3670,39 @@ button.history-manager-name:hover {
     font-size: 9px;
   }
 }
+
+/* Record Book scoring modes */
+.history-record-book .record-scoring-mode {
+  display: flex;
+  align-self: flex-start;
+  flex-wrap: wrap;
+  max-width: calc(100% - 55px);
+  padding: 2px;
+  margin-bottom: 10px;
+  background: #0b1424;
+  border: 1px solid #314461;
+  border-radius: 8px;
+}
+.record-scoring-mode button {
+  padding: 6px 9px;
+  min-height: 30px;
+  color: #b6c8e2;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.record-scoring-mode button[aria-pressed="true"] { background: #234875; color: #fff; }
+.record-scoring-mode button:focus-visible { outline: 2px solid #8de7cf; outline-offset: 2px; }
+.history-record-book .record-relative-details,
+.history-record-book .record-pending {
+  display: block;
+  margin: 4px 0;
+  color: #b6c8e2;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.history-record-book .record-book-card:has(.record-scoring-mode) .record-book-holders { padding-right: 0; }

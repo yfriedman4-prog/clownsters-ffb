@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { formatScore, formatPPGPlus, formatRawPPG } from '../src/utils/scoreDisplay.js'
+import { formatAdjustedPPG, formatScore, formatPPGPlus, formatRawPPG } from '../src/utils/scoreDisplay.js'
 
 test('fantasy points use grouped thousands and exactly two decimals', () => {
   for (const [value, label] of [
@@ -28,4 +28,14 @@ test('PPG display formats the canonical rate without mutating it', () => {
   const row = Object.freeze({ pointsFor: 649.57, games: 12, pointsPerGame: 649.57 / 12 })
   assert.equal(formatRawPPG(row), '54.13')
   assert.equal(row.pointsPerGame, 649.57 / 12)
+})
+
+test('pending adjustment never displays a partial average and leaves independent metrics available', () => {
+  const row = { normalizationStatus: 'pending', adjustedPPG: null, rawPPG: 127, ppgPlus: 98.32 }
+  assert.equal(formatAdjustedPPG(row), 'Pending')
+  assert.equal(formatAdjustedPPG({ ...row, adjustedPPG: 120 }), 'Pending')
+  assert.equal(formatScore(row.rawPPG), '127.00')
+  assert.equal(formatPPGPlus(row.ppgPlus), '98.3')
+  assert.equal(formatAdjustedPPG(undefined), '—')
+  assert.equal(formatAdjustedPPG({ adjustedPPG: 142.54112889332865 }), '142.54')
 })

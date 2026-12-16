@@ -34,15 +34,20 @@ test('every historical regular-season score is preserved with its identity, week
   assert.deepEqual(buildScoringNormalization([s], ids).games, games.filter(g => g.season === 2006))
 })
 
-test('2018–2025 reference is game weighted and each season normalizes to the same mean', () => {
-  const reference = games.filter(g => g.season >= 2018)
-  assert.equal(reference.length, 1308)
-  assert.equal(REFERENCE_PPG, 132.171559633)
+test('2018–2026 reference is game weighted and adjusted means reconcile per regime', () => {
+  const full = buildScoringNormalization(history, ids, { includeCurrentSeason: true })
+  const reference = full.games.filter(g => g.season >= 2018)
+  assert.equal(reference.length, 1476)
+  assert.equal(REFERENCE_PPG, 3249101 / 24600)
   close(reference.reduce((sum, g) => sum + g.score, 0) / reference.length, REFERENCE_PPG)
+  for (const regime of ['E1', 'E2', 'E3', 'E4', 'E5', 'E6']) {
+    const rows = full.games.filter(g => g.regime === regime)
+    close(rows.reduce((sum, g) => sum + g.adjustedScore, 0) / rows.length, REFERENCE_PPG)
+  }
   for (const s of seasons) {
     const rows = games.filter(g => g.season === s.season)
-    close(rows.reduce((sum, g) => sum + g.adjustedScore, 0) / rows.length, REFERENCE_PPG)
-    for (const g of rows) close(g.adjustedScore, g.score * REFERENCE_PPG / s.leaguePPG)
+    close(rows.reduce((sum, g) => sum + g.adjustedScore, 0) / rows.length, s.leaguePPG * s.multiplier)
+    for (const g of rows) close(g.adjustedScore, g.score * s.multiplier)
     const managers = managerSeasons.filter(r => r.season === s.season)
     close(managers.reduce((sum, r) => sum + r.ppgPlus * r.games, 0) / rows.length, 100)
   }
@@ -58,7 +63,7 @@ test('career points and indices weight manager seasons by games played', () => {
   }
   const finn = careers.find(r => r.managerId === 'finn')
   assert.equal(finn.games, 51)
-  assert.equal(finn.adjustedPPG.toFixed(2), '140.64')
+  assert.equal(finn.adjustedPPG.toFixed(2), '140.54')
 })
 
 test('only the official adjusted leaderboard imposes a 50-game minimum', () => {

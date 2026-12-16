@@ -122,7 +122,7 @@ function getExtremeRows(rows, field, direction = 'max') {
 
   return rows.filter((row) => row[field] === extreme)
 }
-function rankRows(
+export function rankRows(
   rows,
   field,
   direction = 'max',
@@ -357,7 +357,11 @@ export function buildWeeklyHighScoreRows(historicalSeasons, {scopes} = {}) {
   return { seasonCounts, careerCounts }
 }
 
-export function buildRecordBook(historicalSeasons, {scopes, startSeason = -Infinity, endSeason = Infinity} = {}) {
+export function eligibleForCareerPPG(games) {
+  return Number.isInteger(games) && games >= 50
+}
+
+export function buildRecordPopulations(historicalSeasons, {scopes, startSeason = -Infinity, endSeason = Infinity} = {}) {
   // The caller's era is applied to each lifecycle scope independently.
   const withinRange = season => season.season >= startSeason && season.season <= endSeason
   const gameSeasons = scopes
@@ -375,6 +379,13 @@ export function buildRecordBook(historicalSeasons, {scopes, startSeason = -Infin
   const gameRows = buildGameRecordRows(gameSeasons)
   const careerRows = buildCareerRows(careerSeasonRows, gameSeasons, scopes)
 
+  return { gameSeasons, regularSeasons, seasonRows, careerRows, gameRows }
+}
+
+export function buildRecordBook(historicalSeasons, options = {}) {
+  const { scopes } = options
+  const populations = buildRecordPopulations(historicalSeasons, options)
+  const { gameSeasons, seasonRows, careerRows, gameRows } = populations
   const weeklyHighScores = buildWeeklyHighScoreRows(gameSeasons, {scopes})
   const weeklySeasonRows = seasonRows.map((row) => ({
     ...row,
@@ -385,10 +396,12 @@ export function buildRecordBook(historicalSeasons, {scopes, startSeason = -Infin
     weeklyHighScores: weeklyHighScores.careerCounts.get(row.managerId) ?? 0,
   }))
 
-  const careerRateEligible =
+  const winRateEligible =
     careerRows.filter(
       (manager) => (manager.completedSeasons ?? manager.seasons) >= 3
     )
+
+  const ppgEligible = careerRows.filter(row => eligibleForCareerPPG(row.games))
 
   const winningGames =
     gameRows.filter((game) => game.margin > 0)
@@ -402,7 +415,7 @@ export function buildRecordBook(historicalSeasons, {scopes, startSeason = -Infin
       ),
 
       winPercentage: getExtremeRows(
-        careerRateEligible,
+        winRateEligible,
         'winPercentage'
       ),
 
@@ -412,7 +425,7 @@ export function buildRecordBook(historicalSeasons, {scopes, startSeason = -Infin
       ),
 
       pointsPerGame: getExtremeRows(
-        careerRateEligible,
+        ppgEligible,
         'pointsPerGame'
       ),
 
@@ -504,7 +517,7 @@ export function buildRecordBook(historicalSeasons, {scopes, startSeason = -Infin
     ),
 
     winPercentage: rankRows(
-      careerRateEligible,
+      winRateEligible,
       'winPercentage'
     ),
 
@@ -514,7 +527,7 @@ export function buildRecordBook(historicalSeasons, {scopes, startSeason = -Infin
     ),
 
     pointsPerGame: rankRows(
-      careerRateEligible,
+      ppgEligible,
       'pointsPerGame'
     ),
 
@@ -580,6 +593,7 @@ export function buildRecordBook(historicalSeasons, {scopes, startSeason = -Infin
   },
 },
 
+    ...(options.includePopulations && { populations }),
     metadata: {
       careerRateMinimumSeasons: 3,
       seasonRows: seasonRows.length,
