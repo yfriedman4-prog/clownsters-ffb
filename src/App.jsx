@@ -304,7 +304,7 @@ function App() {
   const [rivalryOpponentId, setRivalryOpponentId] = useState(savedNavigation?.rivalryOpponentId ?? null)
   const [managersView, setManagersView] = useState(savedNavigation?.managersView === 'matrix' ? 'matrix' : 'profiles')
   const [managerProfileOrigin, setManagerProfileOrigin] = useState(
-    ['overview', 'managers'].includes(savedNavigation?.managerProfileOrigin)
+    ['overview', 'managers', 'history'].includes(savedNavigation?.managerProfileOrigin)
       ? savedNavigation.managerProfileOrigin : 'overview'
   )
 
@@ -950,7 +950,7 @@ page !== 'history' &&
       backLabel={
   managerProfileOrigin === 'managers'
     ? 'Managers'
-    : 'Overview'
+    : managerProfileOrigin === 'history' ? 'Seasons' : 'Overview'
 }
     />
   )}
@@ -1982,6 +1982,11 @@ page !== 'history' &&
   <SeasonHistory
     activeSeason={effectiveHistorySeason}
     activeHistoricalSeason={activeHistoricalSeason}
+    onSelectManager={managerId => {
+      setSelectedManagerId(managerId)
+      setManagerProfileOrigin('history')
+      setPage('manager-profile')
+    }}
     scopes={historyScopes}
     inclusionControl={<HistoryInclusionControl scopes={historyScopes} onChange={changeHistoryInclusion}/>}
     getManagerName={getManagerName}
