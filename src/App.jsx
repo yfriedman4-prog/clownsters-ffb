@@ -1,3 +1,4 @@
+import { formatScore } from './utils/scoreDisplay.js'
 import { buildHistoryScopes } from './utils/historyScopes.js'
 import { integratedSeason,embeddedH2HSeasons } from './utils/historyIntegration.js'
 import HistoryInclusionControl from './components/history/HistoryInclusionControl.jsx'
@@ -753,12 +754,12 @@ page !== 'history' &&
           </div>
 
           <div className="hero-stat">
-            <span>{leader.pointsFor.toFixed(1)}</span>
+            <span>{formatScore(leader.pointsFor)}</span>
             <small>POINTS FOR</small>
           </div>
 
           <div className="hero-stat">
-            <span>{leader.averagePF.toFixed(1)}</span>
+            <span>{formatScore(leader.averagePF)}</span>
             <small>AVG / WEEK</small>
           </div>
 
@@ -779,7 +780,7 @@ page !== 'history' &&
               <div className="card-label">BEST WEEK</div>
               <div className="card-value">{highestScorer.team}</div>
               <div className="card-detail">
-                {highestScorer.highScore.toFixed(1)} pts
+                {formatScore(highestScorer.highScore)} pts
               </div>
             </div>
           </div>
@@ -840,7 +841,7 @@ page !== 'history' &&
                   {team.wins}-{team.losses}
                 </div>
 
-                <div>{team.pointsFor.toFixed(1)}</div>
+                <div>{formatScore(team.pointsFor)}</div>
 
                 <div
                   className={
@@ -850,7 +851,7 @@ page !== 'history' &&
                   }
                 >
                   {team.pointDifferential > 0 ? '+' : ''}
-                  {team.pointDifferential.toFixed(1)}
+                  {formatScore(team.pointDifferential)}
                 </div>
 
                 <div>{team.expectedWins.toFixed(1)}</div>
@@ -1048,11 +1049,11 @@ page !== 'history' &&
             {team.wins}-{team.losses}
           </div>
 
-          <div>{team.pointsFor.toFixed(1)}</div>
+          <div>{formatScore(team.pointsFor)}</div>
 
-          <div>{team.pointsAgainst.toFixed(1)}</div>
+          <div>{formatScore(team.pointsAgainst)}</div>
 
-          <div>{team.averagePF.toFixed(1)}</div>
+          <div>{formatScore(team.averagePF)}</div>
 
           <div
             className={
@@ -1060,7 +1061,7 @@ page !== 'history' &&
             }
           >
             {team.pointDifferential > 0 ? '+' : ''}
-            {team.pointDifferential.toFixed(1)}
+            {formatScore(team.pointDifferential)}
           </div>
 
           <div>
@@ -1123,7 +1124,7 @@ page !== 'history' &&
         <span>{teamA}</span>
 
         {game.isCompleted && (
-          <strong>{scoreA.toFixed(2)}</strong>
+          <strong>{formatScore(scoreA)}</strong>
         )}
       </div>
 
@@ -1135,7 +1136,7 @@ page !== 'history' &&
         <span>{teamB}</span>
 
         {game.isCompleted && (
-          <strong>{scoreB.toFixed(2)}</strong>
+          <strong>{formatScore(scoreB)}</strong>
         )}
       </div>
 
@@ -1175,12 +1176,12 @@ page !== 'history' &&
           </div>
 
           <div className="profile-stat">
-            <strong>{selectedTeam.pointsFor.toFixed(1)}</strong>
+            <strong>{formatScore(selectedTeam.pointsFor)}</strong>
             <span>POINTS FOR</span>
           </div>
 
           <div className="profile-stat">
-            <strong>{selectedTeam.averagePF.toFixed(1)}</strong>
+            <strong>{formatScore(selectedTeam.averagePF)}</strong>
             <span>AVG / WEEK</span>
           </div>
 
@@ -1205,12 +1206,12 @@ page !== 'history' &&
         <div className="profile-cards">
           <div className="profile-mini-card">
             <span>HIGH SCORE</span>
-            <strong>{selectedTeam.highScore.toFixed(1)}</strong>
+            <strong>{formatScore(selectedTeam.highScore)}</strong>
           </div>
 
           <div className="profile-mini-card">
             <span>LOW SCORE</span>
-            <strong>{selectedTeam.lowScore.toFixed(1)}</strong>
+            <strong>{formatScore(selectedTeam.lowScore)}</strong>
           </div>
 
           <div className="profile-mini-card">
@@ -1223,7 +1224,7 @@ page !== 'history' &&
               }
             >
               {selectedTeam.pointDifferential > 0 ? '+' : ''}
-              {selectedTeam.pointDifferential.toFixed(1)}
+              {formatScore(selectedTeam.pointDifferential)}
             </strong>
           </div>
 
@@ -1275,12 +1276,12 @@ page !== 'history' &&
     </div>
 
     <div>
-      {game.isCompleted ? game.score.toFixed(2) : '—'}
+      {game.isCompleted ? formatScore(game.score) : '—'}
     </div>
 
     <div>
       {game.isCompleted
-        ? game.opponentScore.toFixed(2)
+        ? formatScore(game.opponentScore)
         : '—'}
     </div>
 
@@ -1296,7 +1297,7 @@ page !== 'history' &&
       {game.isCompleted ? (
         <>
           {game.margin > 0 ? '+' : ''}
-          {game.margin.toFixed(2)}
+          {formatScore(game.margin)}
         </>
       ) : (
         '—'
@@ -1356,12 +1357,12 @@ page !== 'history' &&
 
               <div className="team-card-stats">
                 <div>
-                  <strong>{team.pointsFor.toFixed(1)}</strong>
+                  <strong>{formatScore(team.pointsFor)}</strong>
                   <span>POINTS FOR</span>
                 </div>
 
                 <div>
-                  <strong>{team.averagePF.toFixed(1)}</strong>
+                  <strong>{formatScore(team.averagePF)}</strong>
                   <span>AVG / WEEK</span>
                 </div>
 
@@ -1493,11 +1494,11 @@ page !== 'history' &&
         </div>
 
         <div>
-          {team.averagePF.toFixed(1)}
+          {formatScore(team.averagePF)}
         </div>
 
         <div>
-          {team.recentAverage.toFixed(1)}
+          {formatScore(team.recentAverage)}
         </div>
 
       </div>
@@ -1725,7 +1726,7 @@ page !== 'history' &&
         <span>TOP OFFENSE</span>
         <strong>{scoringRankings[0].team}</strong>
         <small>
-          {scoringRankings[0].pointsFor.toFixed(1)} PF
+          {formatScore(scoringRankings[0].pointsFor)} PF
         </small>
       </div>
 
@@ -1795,8 +1796,8 @@ page !== 'history' &&
 
                <strong>
   {pfMode === 'total'
-    ? team.pointsFor.toFixed(1)
-    : team.averagePF.toFixed(1)}
+    ? formatScore(team.pointsFor)
+    : formatScore(team.averagePF)}
 </strong>
               </div>
 
@@ -1894,8 +1895,8 @@ page !== 'history' &&
 
           <strong>
   {paMode === 'total'
-    ? team.pointsAgainst.toFixed(1)
-    : team.averagePA.toFixed(1)}
+    ? formatScore(team.pointsAgainst)
+    : formatScore(team.averagePA)}
 </strong>
         </div>
 

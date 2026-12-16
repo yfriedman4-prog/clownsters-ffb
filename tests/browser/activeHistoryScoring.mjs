@@ -18,6 +18,12 @@ try {
   const dot=frame.locator('.recharts-line-dots circle').last();await dot.scrollIntoViewIfNeeded();await dot.hover({force:true})
   await p.waitForTimeout(100)
   assert.match(await frame.locator('.recharts-tooltip-wrapper').textContent(),pattern)
+  const ticks = await frame.locator('.recharts-cartesian-axis-tick-value[orientation="left"]').allTextContents()
+  assert.ok(ticks.length > 0)
+  for (const tick of ticks) assert.match(tick, /^-?[\d,]+\.\d{2}$/)
+  const values = await frame.locator('.recharts-tooltip-item-value').allTextContents()
+  assert.ok(values.length > 0)
+  for (const value of values) assert.match(value, /^-?[\d,]+\.\d{2}( PPG)?$/)
   await p.mouse.move(0,0)
  }
  await p.goto(process.env.BASE_URL??'http://127.0.0.1:5173/')

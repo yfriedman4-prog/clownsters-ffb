@@ -1,3 +1,4 @@
+import { formatScore, formatRawPPG } from '../../utils/scoreDisplay.js'
 import { useMemo, useState } from 'react'
 import { buildRecordBook } from '../../utils/recordAnalytics'
 
@@ -26,13 +27,12 @@ const RECORD_SECTIONS = [
         id: 'pointsFor',
         label: 'Most Points',
         field: 'pointsFor',
-        decimals: 2,
+        scoring: true,
       },
       {
         id: 'pointsPerGame',
         label: 'Best PPG',
         field: 'pointsPerGame',
-        decimals: 1,
       },
       {
         id: 'championships',
@@ -69,13 +69,12 @@ const RECORD_SECTIONS = [
         id: 'pointsFor',
         label: 'Most Points',
         field: 'pointsFor',
-        decimals: 2,
+        scoring: true,
       },
       {
         id: 'pointsPerGame',
         label: 'Best PPG',
         field: 'pointsPerGame',
-        decimals: 1,
       },
     ],
   },
@@ -88,42 +87,36 @@ const RECORD_SECTIONS = [
         id: 'highestScore',
         label: 'Highest Score',
         field: 'score',
-        decimals: 2,
+        scoring: true,
       },
       {
         id: 'lowestScore',
         label: 'Lowest Score',
         field: 'score',
-        decimals: 2,
+        scoring: true,
       },
       {
         id: 'largestVictory',
         label: 'Largest Victory',
         field: 'margin',
-        decimals: 2,
+        scoring: true,
       },
       {
         id: 'closestVictory',
         label: 'Closest Victory',
         field: 'margin',
-        decimals: 2,
+        scoring: true,
       },
     ],
   },
 ]
 
-function formatValue(value, record) {
+function formatValue(row, record) {
+  const value = row[record.field]
   if (value == null) return '—'
-
-  const formatted =
-    record.decimals != null
-      ? Number(value).toLocaleString(undefined, {
-          minimumFractionDigits: record.decimals,
-          maximumFractionDigits: record.decimals,
-        })
-      : Number(value).toLocaleString()
-
-  return `${formatted}${record.suffix ?? ''}`
+  if (record.field === 'pointsPerGame') return formatRawPPG(row)
+  if (record.scoring) return formatScore(value)
+  return `${Number(value).toLocaleString()}${record.suffix ?? ''}`
 }
 
 function getCompetitionRanks(rows, field) {
@@ -172,7 +165,7 @@ function RecordCard({ sectionId, record, holders, expanded, onToggle, getManager
       <div className="record-book-card-summary">
         <RecordIcon record={record} />
         <div className="record-book-card-label">{record.label}</div>
-        <div className="record-book-card-value">{formatValue(primary[record.field], record)}</div>
+        <div className="record-book-card-value">{formatValue(primary, record)}</div>
         <div className="record-book-holders">
           {holders.map((holder) => (
             <div className="record-book-holder" key={`${holder.managerId}-${holder.season ?? 'career'}-${holder.week ?? ''}`}>
@@ -181,7 +174,7 @@ function RecordCard({ sectionId, record, holders, expanded, onToggle, getManager
               {sectionId === 'season' && <span>{holder.season}{holder.teamName ? ` · ${holder.teamName}` : ''}</span>}
               {sectionId === 'game' && <>
                 <span>{holder.season} · Week {holder.week}{holder.teamName ? ` · ${holder.teamName}` : ''}</span>
-                <span className="record-book-opponent">vs {holder.opponentTeamName ?? getManagerName(holder.opponentManagerId)} · {Number(holder.opponentScore).toFixed(2)}</span>
+                <span className="record-book-opponent">vs {holder.opponentTeamName ?? getManagerName(holder.opponentManagerId)} · {formatScore(holder.opponentScore)}</span>
               </>}
             </div>
           ))}
@@ -219,7 +212,7 @@ function RecordLeaderboard({ sectionId, record, leaderboard, getManagerName, onC
               <div className="record-book-inline-person">
                 <div className="record-book-inline-person-top">
                   <strong>{getManagerName(row.managerId)}</strong>
-                  <strong className="record-book-inline-value">{formatValue(row[record.field], record)}</strong>
+                  <strong className="record-book-inline-value">{formatValue(row, record)}</strong>
                 </div>
                 <div className="record-book-inline-track"><div className="record-book-inline-fill" style={{ width: `${width}%` }} /></div>
                 <span className="record-book-inline-context">

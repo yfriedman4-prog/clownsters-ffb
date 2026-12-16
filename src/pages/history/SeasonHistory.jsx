@@ -1,3 +1,4 @@
+import { formatScore } from '../../utils/scoreDisplay.js'
 function SeasonHistory({
   activeSeason,
   activeHistoricalSeason,
@@ -234,7 +235,7 @@ function SeasonHistory({
           </div>
 
           <div>
-            {historicalScoringChampion.pointsFor.toFixed(1)} points
+            {formatScore(historicalScoringChampion.pointsFor)} points
           </div>
         </div>
 
@@ -263,7 +264,7 @@ function SeasonHistory({
                 {manager.weeks
                   .map(
                     (result) =>
-                      `W${result.week} · ${result.score.toFixed(1)}`
+                      `W${result.week} · ${formatScore(result.score)}`
                   )
                   .join('   •   ')}
               </div>
@@ -296,7 +297,7 @@ function SeasonHistory({
             {getManagerName(historicalHighestWeek.managerId)}
           </div>
           <div>
-            {historicalHighestWeek.score.toFixed(1)} · W
+            {formatScore(historicalHighestWeek.score)} · W
             {historicalHighestWeek.week}
           </div>
         </div>
@@ -308,7 +309,7 @@ function SeasonHistory({
             {getManagerName(historicalLowestWeek.managerId)}
           </div>
           <div>
-            {historicalLowestWeek.score.toFixed(1)} · W
+            {formatScore(historicalLowestWeek.score)} · W
             {historicalLowestWeek.week}
           </div>
         </div>
@@ -333,7 +334,7 @@ function SeasonHistory({
             {historicalBestPointDifferential.pointDifferential > 0
               ? '+'
               : ''}
-            {historicalBestPointDifferential.pointDifferential.toFixed(1)}
+            {formatScore(historicalBestPointDifferential.pointDifferential)}
           </div>
         </div>}
       </div> : <p>No completed games in this season yet.</p>}
@@ -385,11 +386,11 @@ function SeasonHistory({
                 </div>
 
                 <div>
-                  {team.pointsFor.toFixed(1)}
+                  {formatScore(team.pointsFor)}
                 </div>
 
                 <div>
-                  {team.pointsAgainst.toFixed(1)}
+                  {formatScore(team.pointsAgainst)}
                 </div>
 
                 <div>

@@ -1,3 +1,4 @@
+import { formatScore, formatRawPPG, formatPPGPlus } from '../../utils/scoreDisplay.js'
 import { useMemo } from 'react'
 import { buildScoringNormalization } from '../../utils/scoringAnalytics'
 import HeadToHeadCards from './HeadToHeadCards'
@@ -128,32 +129,20 @@ function ManagerProfile({
 
           <div>
             <span>{active ? `PPG incl. ${active.season}` : 'GAMES'}</span>
-            <strong>{active ? career.pointsPerGame.toFixed(1) : career.games}</strong>
+            <strong>{active ? formatRawPPG(career) : career.games}</strong>
           </div>
 
           <div>
             <span>POINTS FOR</span>
             <strong>
-              {career.pointsFor.toLocaleString(
-                undefined,
-                {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                }
-              )}
+              {formatScore(career.pointsFor)}
             </strong>
           </div>
 
           <div>
             <span>POINTS AGAINST</span>
             <strong>
-              {career.pointsAgainst.toLocaleString(
-                undefined,
-                {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                }
-              )}
+              {formatScore(career.pointsAgainst)}
             </strong>
           </div>
 
@@ -175,9 +164,9 @@ function ManagerProfile({
               </details>
             </div>
             <dl>
-              <div><dt>Raw PPG</dt><dd>{historical.rawPPG.toFixed(2)}</dd></div>
-              <div><dt>aPPG</dt><dd>{historical.adjustedPPG.toFixed(2)}</dd></div>
-              <div><dt>PPG+</dt><dd>{historical.ppgPlus.toFixed(1)}</dd></div>
+              <div><dt>Raw PPG</dt><dd>{formatScore(historical.rawPPG)}</dd></div>
+              <div><dt>aPPG</dt><dd>{formatScore(historical.adjustedPPG)}</dd></div>
+              <div><dt>PPG+</dt><dd>{formatPPGPlus(historical.ppgPlus)}</dd></div>
             </dl>
           </section>
         )}
@@ -316,18 +305,12 @@ function ManagerProfile({
             </div>
 
             <div>
-              {season.pointsFor.toLocaleString(
-                undefined,
-                {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                }
-              )}{season.inProgress && <small className="history-progress-label">PA {season.pointsAgainst.toFixed(2)}</small>}
+              {formatScore(season.pointsFor)}{season.inProgress && <small className="history-progress-label">PA {formatScore(season.pointsAgainst)}</small>}
             </div>
 
-            <div>{(scoringRow?.rawPPG ?? season.pointsPerGame).toFixed(2)}</div>
-            <div>{scoringRow?.adjustedPPG.toFixed(2) ?? '—'}</div>
-            <div>{scoringRow?.ppgPlus.toFixed(1) ?? '—'}</div>
+            <div>{formatScore(scoringRow?.rawPPG ?? season.pointsPerGame)}</div>
+            <div>{formatScore(scoringRow?.adjustedPPG)}</div>
+            <div>{formatPPGPlus(scoringRow?.ppgPlus)}</div>
 
             <div
               className={

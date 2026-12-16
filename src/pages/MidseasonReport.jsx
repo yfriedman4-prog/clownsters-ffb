@@ -1,3 +1,4 @@
+import { formatScore } from '../utils/scoreDisplay.js'
 import { useMemo, useState } from 'react'
 import snapshot from '../data/midseason/2026-week7.json'
 import { forecastPlayoffs } from '../utils/midseasonPlayoffForecast.mjs'
@@ -76,8 +77,8 @@ const darkHorse = playoffForecast.filter((t) => standingPosition[t.teamName] > 3
   .sort((a, b) => b.playoffProbability - a.playoffProbability)[0]
 const signed = (value) => `${value > 0 ? '+' : ''}${value.toFixed(1)}`
 const awards = [
-  { icon: '★', label: 'THE HEADLINER', title: 'Midseason MVP', team: strongest.name, stat: `${strongest.ppg.toFixed(1)} PPG`, copy: `The league's highest-scoring team through Week 7, with ${strongest.wins} wins and ${strongest.pointsFor.toFixed(1)} points for.` },
-  { icon: '↗', label: 'THE HEAT CHECK', title: 'Hottest Team', team: hottest.name, stat: `${signed(hottest.delta)} PPG`, copy: `Scoring ${hottest.recent.toFixed(1)} PPG in Weeks 4–7 versus ${hottest.first.toFixed(1)} in Weeks 1–3. The biggest scoring improvement in the league.` },
+  { icon: '★', label: 'THE HEADLINER', title: 'Midseason MVP', team: strongest.name, stat: `${formatScore(strongest.ppg)} PPG`, copy: `The league's highest-scoring team through Week 7, with ${strongest.wins} wins and ${formatScore(strongest.pointsFor)} points for.` },
+  { icon: '↗', label: 'THE HEAT CHECK', title: 'Hottest Team', team: hottest.name, stat: `${(hottest.delta > 0 ? '+' : '') + formatScore(hottest.delta)} PPG`, copy: `Scoring ${formatScore(hottest.recent)} PPG in Weeks 4–7 versus ${formatScore(hottest.first)} in Weeks 1–3. The biggest scoring improvement in the league.` },
   { icon: '♣', label: 'THE FORTUNATE', title: 'Luckiest Team', team: luckiest.name, stat: `${signed(luckGap(luckiest))} wins`, copy: `${luckiest.wins} actual wins versus ${expectedWins[luckiest.name].toFixed(1)} all-play expected wins. The matchups have been kind.` },
   { icon: '☂', label: 'THE HARD-LUCK STORY', title: 'Unluckiest Team', team: unluckiest.name, stat: `${signed(luckGap(unluckiest))} wins`, copy: `${unluckiest.wins} actual wins versus ${expectedWins[unluckiest.name].toFixed(1)} all-play expected wins. The schedule has not rewarded the scoring.` },
   ...(darkHorse ? [{ icon: '⚡', label: 'THE SLEEPER', title: 'Dark Horse', team: darkHorse.teamName, stat: `${(darkHorse.playoffProbability * 100).toFixed(1)}%`, copy: `Outside the current top three, but carrying the strongest playoff probability among the chasing pack.` }] : []),
@@ -102,7 +103,7 @@ export default function MidseasonReport() {
       <h2>Halfway standings</h2>
       <p>Where the league stood after seven completed weeks. This report will not change when new weeks are imported.</p>
       <div className="midseason-table-wrap"><table><thead><tr><th>Rank</th><th>Team</th><th>Record</th><th>Points For</th><th>PPG</th></tr></thead><tbody>
-        {[...teamStats].sort((a,b)=>b.wins-a.wins || b.pointsFor-a.pointsFor).map((t,i)=><tr key={t.name}><td>{i+1}</td><td>{t.name}</td><td>{t.wins}–{t.losses}</td><td>{t.pointsFor.toFixed(1)}</td><td>{t.ppg.toFixed(1)}</td></tr>)}
+        {[...teamStats].sort((a,b)=>b.wins-a.wins || b.pointsFor-a.pointsFor).map((t,i)=><tr key={t.name}><td>{i+1}</td><td>{t.name}</td><td>{t.wins}–{t.losses}</td><td>{formatScore(t.pointsFor)}</td><td>{formatScore(t.ppg)}</td></tr>)}
       </tbody></table></div>
     </section>
     <section className="midseason-section">
@@ -127,14 +128,14 @@ export default function MidseasonReport() {
           <div className="midseason-momentum-heading">
             <span className="midseason-momentum-team">{t.name}</span>
             <strong className={t.delta >= 0 ? 'midseason-momentum-up' : 'midseason-momentum-down'}>
-              {t.delta > 0 ? '+' : ''}{t.delta.toFixed(1)} PPG
+              {t.delta > 0 ? '+' : ''}{formatScore(t.delta)} PPG
             </strong>
           </div>
           <div className="midseason-momentum-series">
             <div className="midseason-momentum-track"><div className="midseason-momentum-fill early" style={{ width: `${t.first / momentumScale * 100}%` }} /></div>
-            <span className="midseason-momentum-value">{t.first.toFixed(1)}</span>
+            <span className="midseason-momentum-value">{formatScore(t.first)}</span>
             <div className="midseason-momentum-track"><div className="midseason-momentum-fill recent" style={{ width: `${t.recent / momentumScale * 100}%` }} /></div>
-            <span className="midseason-momentum-value">{t.recent.toFixed(1)}</span>
+            <span className="midseason-momentum-value">{formatScore(t.recent)}</span>
           </div>
         </div>)}
       </div>

@@ -1,3 +1,4 @@
+import { formatScore, formatRawPPG } from '../../utils/scoreDisplay.js'
 import { useState } from 'react'
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceDot } from 'recharts'
 import { aggregateHistory } from '../../utils/historyAnalytics'
@@ -138,8 +139,8 @@ const podiumLeaders = historyStats.leaders.podiums
   const formatLeaderValue = (manager) => {
     const value = manager[leaderMetric]
     if (leaderMetric === 'winPercentage') return `${value.toFixed(1)}%`
-    if (leaderMetric === 'pointsFor') return value.toLocaleString(undefined, { maximumFractionDigits: 1 })
-    if (leaderMetric === 'pointsPerGame') return value.toFixed(1)
+    if (leaderMetric === 'pointsFor') return formatScore(value)
+    if (leaderMetric === 'pointsPerGame') return formatRawPPG(manager)
     return String(value)
   }
   const leaderDetails = (manager) => {
@@ -148,7 +149,7 @@ const podiumLeaders = historyStats.leaders.podiums
     if (leaderMetric === 'winPercentage') return `${manager.wins}-${manager.losses}${manager.ties ? `-${manager.ties}` : ''} · ${manager.games} games`
     if (leaderMetric === 'wins') return `${manager.wins}-${manager.losses}${manager.ties ? `-${manager.ties}` : ''} · ${manager.seasons} seasons`
     if (leaderMetric === 'pointsFor') return `${manager.games} regular-season games`
-    return `${manager.games} regular-season games · ${manager.pointsFor.toLocaleString()} total PF`
+    return `${manager.games} regular-season games · ${formatScore(manager.pointsFor)} total PF`
   }
   const selectedSeasonCount=effectiveYears.length
   const activeEra=timeframe.era
@@ -292,9 +293,9 @@ const podiumLeaders = historyStats.leaders.podiums
               <LineChart data={timeline} margin={{ top: 20, right: 20, left: 6, bottom: 8 }}>
                 <CartesianGrid vertical={false} stroke="#34445a" strokeDasharray="3 4" />
                 <XAxis dataKey="season" stroke="#aab7ca" tickLine={false} interval="preserveStartEnd" />
-                <YAxis stroke="#aab7ca" tickLine={false} domain={['auto', 'auto']} width={52} />
+                <YAxis tickFormatter={formatScore} stroke="#aab7ca" tickLine={false} domain={['auto', 'auto']} width={70} />
                 <Tooltip contentStyle={{ background: '#182438', border: '1px solid #52627a', borderRadius: 8, color: '#f1f5f9' }}
-                  formatter={(value) => [Number(value).toFixed(2), 'Avg team points']} labelFormatter={(year) => `Season ${year}${scopes.activeSeason?.season===Number(year)&&scopes.includeCurrentSeason?` · In progress · Through Week ${scopes.activeSeason.completedThroughWeek}`:''}`} />
+                  formatter={(value) => [formatScore(value), 'Avg team points']} labelFormatter={(year) => `Season ${year}${scopes.activeSeason?.season===Number(year)&&scopes.includeCurrentSeason?` · In progress · Through Week ${scopes.activeSeason.completedThroughWeek}`:''}`} />
                 <Line type="monotone" dataKey="average" name="Avg team points" stroke="#39d6b0" strokeWidth={3} dot={{ r: 3 }} connectNulls={false} />
                 {highest && <ReferenceDot x={highest.season} y={highest.average} r={6} fill="#e4ba65" stroke="#101827" />}
                 {lowest && lowest.season !== highest?.season && <ReferenceDot x={lowest.season} y={lowest.average} r={6} fill="#ef7878" stroke="#101827" />}
@@ -302,8 +303,8 @@ const podiumLeaders = historyStats.leaders.podiums
             </ResponsiveContainer>
           </div>
           <div className="history-timeline-milestones">
-            <div><span>Highest average</span><strong>{highest.season}</strong><small>{highest.average.toFixed(2)} points per team</small></div>
-            <div><span>Lowest average</span><strong>{lowest.season}</strong><small>{lowest.average.toFixed(2)} points per team</small></div>
+            <div><span>Highest average</span><strong>{highest.season}</strong><small>{formatScore(highest.average)} points per team</small></div>
+            <div><span>Lowest average</span><strong>{lowest.season}</strong><small>{formatScore(lowest.average)} points per team</small></div>
             <div><span>Seasons with scores</span><strong>{scoredSeasons.length}</strong><small>Within the selected range</small></div>
           </div>
         </> : <p>No completed regular-season scoring data in this range.</p>}
@@ -554,7 +555,7 @@ const podiumLeaders = historyStats.leaders.podiums
           </div>
 
           <div>
-            {manager.pointsPerGame.toFixed(1)}
+            {formatRawPPG(manager)}
           </div>
           <div>
   {manager.playoffAppearances}
