@@ -75,20 +75,26 @@ function seasonRecord(season, bracket, team, calibration) {
 
 // Build each historical bracket once for the whole directory. An absent row
 // means nonparticipation. Only rostered managers acquire an eligible season.
-export function buildManagerPlayoffs(scopes, scoring = normalizeScoringScopes(scopes)) {
+export function buildManagerPlayoffs(scopes, scoring) {
+  return buildPlayoffArchive(scopes, scoring).careers
+}
+
+export function buildPlayoffArchive(scopes, scoring = normalizeScoringScopes(scopes)) {
   const archive = Object.values(scopes.completedLeagueSeasons)
     .filter(s => scopes.lifecycles[s.season].legacy)
     .sort((a, b) => b.season - a.season)
+  const brackets = []
   const records = new Map()
   for (const season of archive) {
     const bracket = buildPlayoffBracket(season)
+    brackets.push(bracket)
     const calibration = scoring.seasons.find(row => row.season === season.season)
     for (const team of season.seasonTeams) {
       if (!records.has(team.managerId)) records.set(team.managerId, [])
       records.get(team.managerId).push(seasonRecord(season, bracket, team, calibration))
     }
   }
-  return Array.from(records, ([managerId, seasons]) => {
+  const careers = Array.from(records, ([managerId, seasons]) => {
     const eligibleSeasons = seasons.map(s => s.season)
     const regular = scoring.games.filter(g => g.managerId === managerId && eligibleSeasons.includes(g.season))
     const warnings = seasons.flatMap(s => s.warnings.map(message => s.season + ' · ' + message))
@@ -114,4 +120,5 @@ export function buildManagerPlayoffs(scopes, scoring = normalizeScoringScopes(sc
       qualifyingRegular: scoringFor(regular.filter(g => years.has(g.season))),
     }
   })
+  return { brackets, careers, calibration: scoring.seasons }
 }

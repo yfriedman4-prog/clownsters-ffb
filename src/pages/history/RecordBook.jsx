@@ -1,3 +1,5 @@
+import RecordIcon from '../../components/history/RecordIcon.jsx'
+import PlayoffRecords from '../../components/history/PlayoffRecords.jsx'
 import { formatAdjustedPPG, formatScore, formatRawPPG } from '../../utils/scoreDisplay.js'
 import { useMemo, useState } from 'react'
 import { buildRecordBook } from '../../utils/recordAnalytics'
@@ -144,21 +146,6 @@ function getCompetitionRanks(rows, field) {
   })
 }
 
-
-const RECORD_ICONS = {
-  weeklyHighScores: 'crown', wins: '🏆', championships: '🏆', winPercentage: 'target',
-  pointsFor: 'bars', pointsPerGame: '★', playoffAppearances: 'pennant',
-  podiums: '🥇', highestScore: '🏈', lowestScore: '⚠',
-  largestVictory: 'bars', closestVictory: '🤝',
-}
-
-function RecordIcon({ record }) {
-  const symbol = RECORD_ICONS[record.id] ?? '★'
-  const tone = ['weeklyHighScores', 'wins', 'championships', 'podiums'].includes(record.id) ? 'gold' : record.id === 'lowestScore' ? 'red' : 'blue'
-  return <span className={`record-book-symbol record-book-symbol-${tone}`} aria-hidden="true">
-    {symbol === 'crown' ? <svg viewBox="0 0 48 48" width="45" height="45" fill="none" aria-hidden="true"><path d="M5 13L14 22L24 9L34 22L43 13L39 36H9L5 13Z" fill="currentColor" fillOpacity=".25" stroke="currentColor" strokeWidth="3" strokeLinejoin="round"/><path d="M10 41H38" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/></svg> : symbol === 'target' ? <svg viewBox="0 0 48 48" width="45" height="45" fill="none" aria-hidden="true"><circle cx="22" cy="26" r="17" stroke="currentColor" strokeWidth="4"/><circle cx="22" cy="26" r="9" stroke="currentColor" strokeWidth="3"/><circle cx="22" cy="26" r="3" fill="currentColor"/><path d="M24 24L42 6M34 6h8v8" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg> : symbol === 'bars' ? <svg viewBox="0 0 48 48" width="45" height="45" fill="none" aria-hidden="true"><rect x="5" y="29" width="8" height="14" rx="1.5" fill="currentColor" opacity=".65"/><rect x="20" y="20" width="8" height="23" rx="1.5" fill="currentColor" opacity=".8"/><rect x="35" y="8" width="8" height="35" rx="1.5" fill="currentColor"/></svg> : symbol === 'pennant' ? <svg viewBox="0 0 56 64" width="48" height="52" fill="none" aria-hidden="true"><path d="M10 6H46V45L28 58L10 45V6Z" fill="currentColor" fillOpacity=".17" stroke="currentColor" strokeWidth="3"/><path d="M18 16H38M18 24H38M23 33H33" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/></svg> : symbol}
-  </span>
-}
 
 function RelativeNotice({ record }) {
   if (!record.pendingYears?.length) return null
@@ -327,6 +314,9 @@ function RecordBook({
   getManagerName,
   scopes,
   inclusionControl,
+  playoffView,
+  setPlayoffView,
+  onRecordLink,
 }) {
   const [selectedEra, setSelectedEra] = useState('all')
   const eras = resolveLeagueEras(scopes?.gameEligibleSeasons ?? historicalSeasons)
@@ -351,7 +341,15 @@ function RecordBook({
         </p>
       </div>
 
+      <div className="record-view" role="group" aria-label="Record Book view">
+        <button type="button" aria-pressed={!playoffView} onClick={() => setPlayoffView(null)}>League Records</button>
+        <button type="button" aria-pressed={!!playoffView} onClick={() => setPlayoffView(current => current ?? {})}>Playoff Records</button>
+      </div>
       {inclusionControl}
+      {playoffView ? (
+        <PlayoffRecords scopes={scopes} getManagerName={getManagerName}
+          modes={playoffView} setModes={setPlayoffView} onRecordLink={onRecordLink} />
+      ) : <>
       <p className="history-scope-note">Game and career totals use completed regular-season games; weekly highs require a fully observed week. Season records require regular-season completion. Career PPG requires 50 regular-season games in the selected period. Career win percentage requires three completed league seasons. Relative scores show the percentage above or below the full regular-season league average. Postseason achievements require finalization and verification.</p>
       <div className="record-book-era-filter" aria-label="Record Book period">
         <span className="record-book-era-filter-label">PERIOD</span>
@@ -369,6 +367,7 @@ function RecordBook({
           periodLabel={selectedEra === 'all' ? 'All-Time' : `${selectedPeriod.label} Era`}
           getManagerName={getManagerName} />
       ))}
+      </>}
     </section>
   )
 }
