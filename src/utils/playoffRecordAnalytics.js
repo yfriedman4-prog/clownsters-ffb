@@ -1,3 +1,4 @@
+import { activePlayoffAchievements } from './activePlayoffAchievements.js'
 import { buildPlayoffArchive } from './managerPlayoffAnalytics.js'
 import { toCents, fromCents } from './scoringCents.js'
 import { ppgPlus } from './scoringAnalytics.js'
@@ -30,7 +31,21 @@ const rates = {
   conversionRate: ['championships', 'appearances'],
 }
 
-export function careerRecords(careers) {
+export function cumulativeAchievements(careers, contributions) {
+  const totals = new Map(careers.filter(c => c.complete).map(c => [c.managerId, {
+    managerId: c.managerId, eligibleCount: c.eligibleCount, appearances: c.appearances, byes: c.byes,
+  }]))
+  const incomplete = new Set(careers.filter(c => !c.complete).map(c => c.managerId))
+  for (const { managerId, bye } of contributions) {
+    const row = totals.get(managerId) ?? { managerId, eligibleCount: 0, appearances: 0, byes: 0 }
+    if (incomplete.has(managerId) || row.currentAppearance) continue
+    totals.set(managerId, { ...row, appearances: row.appearances + 1, byes: row.byes + Number(bye),
+      currentAppearance: true, currentBye: bye })
+  }
+  return [...totals.values()].sort((a,b) => a.managerId.localeCompare(b.managerId))
+}
+
+export function careerRecords(careers, contributions = []) {
   const rows = careers.filter(r => r.complete)
     .map(({ managerId, eligibleCount, appearances, byes, games, wins, losses, ties, finals, championships,
       qualificationRate, byeRate, winPercentage, conversionRate, pf, rawPPG, adjustedPPG, ppgPlus }) => ({
@@ -39,7 +54,9 @@ export function careerRecords(careers) {
     }))
     .sort((a, b) => a.managerId.localeCompare(b.managerId))
   const records = {}
-  for (const field of ['appearances', 'byes', 'wins', 'finals', 'championships']) {
+  const cumulative = contributions.length ? cumulativeAchievements(careers, contributions) : rows
+  for (const field of ['appearances', 'byes']) records[field] = extreme(cumulative, field)
+  for (const field of ['wins', 'finals', 'championships']) {
     records[field] = extreme(rows, field)
   }
   for (const [field, [numerator, denominator]] of Object.entries(rates)) {
@@ -158,7 +175,7 @@ export function buildPlayoffRecords(scopes, scoring) {
   }
   const games = timeline.flatMap(year => year.games ?? [])
   const records = {
-    ...careerRecords(careers),
+    ...careerRecords(careers, activePlayoffAchievements(scopes)),
     ...gameRecords(games),
     ...streakRecords(careers.sort((a, b) => a.managerId.localeCompare(b.managerId)), timeline),
   }

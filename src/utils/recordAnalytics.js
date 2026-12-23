@@ -1,3 +1,4 @@
+import { activePlayoffAchievements } from './activePlayoffAchievements.js'
 import { addScores } from './scoringCents.js'
 import { embeddedH2HSeasons, playedSeasonRows } from './historyIntegration.js'
 import { eligibleForPostseasonAchievement, getPlayoffQualification } from './historyScopes.js'
@@ -224,8 +225,11 @@ function buildCareerRows(
 
   Object.values(historicalSeasons).forEach((season) => {
     const verifiedOnly = scopes && !scopes.lifecycles[season.season].legacy
+    const activeDraw = verifiedOnly && scopes.lifecycles[season.season].active &&
+      (season.postseasonMatchups || season.lifecycle?.phase === 'postseason')
     const playoffManagers = new Set(verifiedOnly
-      ? (season.seasonTeams ?? []).filter(t => scopes.lifecycles[season.season].regularSeasonComplete && getPlayoffQualification(scopes, season.season, t.managerId) === 'qualified').map(t => t.managerId)
+      ? (season.seasonTeams ?? []).filter(t => !activeDraw && scopes.lifecycles[season.season].regularSeasonComplete &&
+          getPlayoffQualification(scopes, season.season, t.managerId) === 'qualified').map(t => t.managerId)
       :
       [...(season.standings ?? [])]
         .map((team) => {
@@ -379,13 +383,19 @@ export function buildRecordPopulations(historicalSeasons, {scopes, startSeason =
   const gameRows = buildGameRecordRows(gameSeasons)
   const careerRows = buildCareerRows(careerSeasonRows, gameSeasons, scopes)
 
-  return { gameSeasons, regularSeasons, seasonRows, careerRows, gameRows }
+  // Keep active credits out of the shared scoring and career populations.
+  const active = scopes?.activeSeason
+  const credits = new Set(active && gameSeasons[active.season]
+    ? activePlayoffAchievements(scopes).map(t => t.managerId) : [])
+  const appearanceRows = careerRows.map(row => credits.has(row.managerId)
+    ? { ...row, playoffAppearances: row.playoffAppearances + 1 } : row)
+  return { gameSeasons, regularSeasons, seasonRows, careerRows, appearanceRows, gameRows }
 }
 
 export function buildRecordBook(historicalSeasons, options = {}) {
   const { scopes } = options
   const populations = buildRecordPopulations(historicalSeasons, options)
-  const { gameSeasons, seasonRows, careerRows, gameRows } = populations
+  const { gameSeasons, seasonRows, careerRows, appearanceRows, gameRows } = populations
   const weeklyHighScores = buildWeeklyHighScoreRows(gameSeasons, {scopes})
   const weeklySeasonRows = seasonRows.map((row) => ({
     ...row,
@@ -435,7 +445,7 @@ export function buildRecordBook(historicalSeasons, options = {}) {
       ),
 
       playoffAppearances: getExtremeRows(
-        careerRows,
+        appearanceRows,
         'playoffAppearances'
       ),
 
@@ -537,7 +547,7 @@ export function buildRecordBook(historicalSeasons, options = {}) {
     ),
 
     playoffAppearances: rankRows(
-      careerRows,
+      appearanceRows,
       'playoffAppearances'
     ),
 

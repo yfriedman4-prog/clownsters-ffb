@@ -42,7 +42,7 @@ try{
   if ([390,1440].includes(width)) await panel.screenshot({path:`${out}/pa-${width}.png`})
   if (complete) {
    assert.deepEqual(await p.locator('nav.secondary-navigation button').allTextContents(),
-    ['Dashboard','Standings','Matchups','Teams','Analytics'])
+    ['Dashboard','Standings','Matchups','Teams','Analytics','Playoffs'])
   } else {
    await nav('Midseason Report');assert.match(await p.locator('.dashboard').textContent(),/frozen snapshot after Week 7/);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Midseason overflow ${width}`)
   }

@@ -350,7 +350,7 @@ function RecordBook({
         <PlayoffRecords scopes={scopes} getManagerName={getManagerName}
           modes={playoffView} setModes={setPlayoffView} onRecordLink={onRecordLink} />
       ) : <>
-      <p className="history-scope-note">Game and career totals use completed regular-season games; weekly highs require a fully observed week. Season records require regular-season completion. Career PPG requires 50 regular-season games in the selected period. Career win percentage requires three completed league seasons. Relative scores show the percentage above or below the full regular-season league average. Postseason achievements require finalization and verification.</p>
+      <p className="history-scope-note">Game and career totals use completed regular-season games; weekly highs require a fully observed week. Season records require regular-season completion. Career PPG requires 50 regular-season games in the selected period. Career win percentage requires three completed league seasons. Relative scores show the percentage above or below the full regular-season league average. Confirmed playoff appearances include the current season when enabled within the selected period. Championships and podiums require finalization and verification.</p>
       <div className="record-book-era-filter" aria-label="Record Book period">
         <span className="record-book-era-filter-label">PERIOD</span>
         <div className="record-book-era-options">

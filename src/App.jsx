@@ -20,6 +20,7 @@ import {
 import SeasonHistory from './pages/history/SeasonHistory'
 import MidseasonReport from './pages/MidseasonReport'
 import PlayoffScenarios from './pages/PlayoffScenarios'
+import CurrentPlayoffs from './pages/CurrentPlayoffs.jsx'
 const historicalSeasonModules = import.meta.glob(
   './data/history/seasons/*.json',
   { eager: true, import: 'default' }
@@ -723,6 +724,7 @@ page !== 'teams' &&
 page !== 'analytics' &&
 page !== 'midseason' &&
 page !== 'playoffs' &&
+page !== 'postseason' &&
 page !== 'history' &&
   page !== 'overview' &&
   page !== 'managers' &&
@@ -742,6 +744,8 @@ page !== 'history' &&
       This section is under construction.
     </p>
   </section>
+) : page === 'postseason' ? (
+    <CurrentPlayoffs season={currentSeason} getManagerName={getManagerName} />
 ) : page === 'playoffs' ? (
     <PlayoffScenarios season={currentSeason} />
 ) : page === 'midseason' ? (

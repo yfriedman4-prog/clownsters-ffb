@@ -5,8 +5,11 @@ export const navigationPages = {
 }
 export function visibleNavigationPages(mode, season) {
   const pages = navigationPages[mode] ?? []
-  if (mode === 'current' && season && season.completedThroughWeek >= season.regularSeasonWeeks) {
-    return pages.filter(([id]) => id !== 'playoffs' && id !== 'midseason')
+  if (mode === 'current' && season && season.completedThroughWeek >= (season.regularSeasonEndWeek ?? season.regularSeasonWeeks)) {
+    const visible = pages.filter(([id]) => id !== 'playoffs' && id !== 'midseason')
+    if (season.lifecycle?.regularSeasonComplete && !season.lifecycle.leagueSeasonComplete &&
+        ['postseason_pending','postseason'].includes(season.lifecycle.phase)) visible.push(['postseason','Playoffs'])
+    return visible
   }
   return pages
 }
