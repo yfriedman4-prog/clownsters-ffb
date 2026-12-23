@@ -6,7 +6,7 @@
   },
   "seasonStatus": "in_progress",
   "lifecycle": {
-    "phase": "postseason_pending",
+    "phase": "postseason",
     "regularSeasonComplete": true,
     "leagueSeasonComplete": false
   },
@@ -1472,5 +1472,123 @@
       }
     }
   ],
-  "podium": null
+  "podium": null,
+  "postseasonCompletedThroughWeek": 15,
+  "postseasonSource": {
+    "provider": "Fantasy Record Book",
+    "method": "manual",
+    "exportDate": "2026-12-23",
+    "playoffTeamCount": 6,
+    "lastWeek": 17
+  },
+  "postseasonMatchups": [
+    {
+      "week": 15,
+      "home": {
+        "managerId": "jeff",
+        "score": 146.3
+      },
+      "away": {
+        "managerId": "alex",
+        "score": 114.24
+      },
+      "status": "completed"
+    },
+    {
+      "week": 15,
+      "home": {
+        "managerId": "halpert",
+        "score": 160.64
+      },
+      "away": {
+        "managerId": "max",
+        "score": 170.4
+      },
+      "status": "completed"
+    },
+    {
+      "week": 15,
+      "home": {
+        "managerId": "hasten",
+        "score": 123.9
+      },
+      "away": {
+        "managerId": "yair",
+        "score": 101.68
+      },
+      "status": "completed"
+    },
+    {
+      "week": 15,
+      "home": {
+        "managerId": "yaron",
+        "score": 130.98
+      },
+      "away": {
+        "managerId": "reoven",
+        "score": 128.18
+      },
+      "status": "completed"
+    },
+    {
+      "week": 16,
+      "home": {
+        "managerId": "yair"
+      },
+      "away": {
+        "managerId": "alex"
+      },
+      "status": "scheduled"
+    },
+    {
+      "week": 16,
+      "home": {
+        "managerId": "finn"
+      },
+      "away": {
+        "managerId": "max"
+      },
+      "status": "scheduled"
+    },
+    {
+      "week": 16,
+      "home": {
+        "managerId": "halpert"
+      },
+      "away": {
+        "managerId": "reoven"
+      },
+      "status": "scheduled"
+    },
+    {
+      "week": 16,
+      "home": {
+        "managerId": "hasten"
+      },
+      "away": {
+        "managerId": "jeremy"
+      },
+      "status": "scheduled"
+    },
+    {
+      "week": 16,
+      "home": {
+        "managerId": "jeff"
+      },
+      "away": {
+        "managerId": "kotsias"
+      },
+      "status": "scheduled"
+    },
+    {
+      "week": 16,
+      "home": {
+        "managerId": "yaakov"
+      },
+      "away": {
+        "managerId": "yaron"
+      },
+      "status": "scheduled"
+    }
+  ]
 }

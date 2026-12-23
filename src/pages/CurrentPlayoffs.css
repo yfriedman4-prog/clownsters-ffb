@@ -1,0 +1,22 @@
+.current-draw { min-width: 0; padding: 12px 0; }
+.current-draw h1 { margin: 8px 0; font-size: clamp(32px, 4vw, 52px); }
+.current-draw h2 { margin: 30px 0 18px; font-size: 22px; }
+.current-draw p { color: #b1bfd6; line-height: 1.6; font-size: 14px; margin: 6px 0; }
+.draw-progress, .draw-placements { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.draw-progress { grid-template-columns: repeat(3,minmax(0,1fr)); padding: 0; margin: 22px 0; list-style: none; }
+.draw-progress li { border-top: 3px solid #45516a; padding: 10px 0; font-weight: 600; font-size: 14px; }
+.draw-progress .complete { border-color: #72debb; }
+.draw-progress :is(.scheduled,.in-progress) { border-color: #80acff; }
+.draw-progress small { display: block; margin-top: 4px; }
+.draw-status { padding: 10px 12px 0; color: #9fb9eb; font-weight: 700; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.draw-team { display: flex; align-items: center; gap: 8px; padding: 12px; font-size: 14px; color: #d4deef; }
+.draw-team + .draw-team { border-top: 1px solid #283249; }
+.draw-team .post-seed { background: #202d43; border-radius: 6px; padding: 4px; }
+.current-draw details { margin: 28px 0; border-block: 1px solid #303b51; padding-bottom: 4px; }
+.current-draw summary { padding: 18px 0; cursor: pointer; font-size: 19px; font-weight: 700; }
+.current-draw details[open] { padding-bottom: 24px; }
+@media (max-width: 620px) {
+  .draw-progress, .draw-placements { grid-template-columns: 1fr; gap: 12px; }
+  .draw-progress li { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; }
+  .draw-progress small { margin: 0; }
+}
