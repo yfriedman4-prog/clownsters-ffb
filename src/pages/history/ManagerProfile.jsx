@@ -1,5 +1,8 @@
+import ManagerSeasonHistory from '../../components/history/ManagerSeasonHistory.jsx'
+import ManagerPlayoffs from '../../components/history/ManagerPlayoffs.jsx'
+import { buildManagerPlayoffs } from '../../utils/managerPlayoffAnalytics.js'
 import { formatAdjustedPPG, formatScore, formatRawPPG, formatPPGPlus } from '../../utils/scoreDisplay.js'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { normalizeScoringScopes } from '../../utils/scoringAnalytics'
 import HeadToHeadCards from './HeadToHeadCards'
 import { getManagerProfile } from '../../utils/managerAnalytics'
@@ -10,15 +13,19 @@ function ManagerProfile({
   h2hSeasons,
   getManagerName,
   onBack,
+  onSelectSeason,
   onSelectRivalry,
   scopes,
   inclusionControl,
     backLabel = 'Overview',
 }) {
+  const [mode, setMode] = useState('rawPPG')
   const scoring = useMemo(
     () => normalizeScoringScopes(scopes),
     [scopes]
   )
+  const playoffs = useMemo(() => buildManagerPlayoffs(scopes, scoring), [scopes, scoring])
+    .find(row => row.managerId === managerId)
   const through = scoring.seasons.at(-1)?.season
   const historical = scoring.careers.find(row => row.managerId === managerId)
   const scoringByYear = new Map(scoring.managerSeasons
@@ -245,97 +252,14 @@ function ManagerProfile({
     })}
   </div>
 </div>
-<div className="history-profile-seasons">
-  <div className="history-profile-section-heading">
-    <div>
-      <div className="eyebrow">SEASON HISTORY</div>
-      <h2>Season-by-Season</h2>
-    </div>
-  </div>
-
-  <div className="history-profile-season-table-wrap" role="region" aria-label="Season scoring and results" tabIndex={0}>
-    <div className="history-profile-season-table">
-      <div className="history-profile-season-row history-profile-season-heading">
-        <div>SEASON</div>
-        <div>TEAM</div>
-        <div>RECORD</div>
-        <div>WIN %</div>
-        <div>PF</div>
-        <div>Raw PPG</div>
-        <div>aPPG</div>
-        <div>PPG+</div>
-        <div>PLAYOFFS</div>
-        <div>FINISH</div>
-      </div>
-
-      {profile.seasons.map((season) => {
-        const scoringRow = scoringByYear.get(season.season)
-        const record = `${season.wins}-${season.losses}${season.inProgress||season.ties>0?`-${season.ties}`:''}`
-
-        let finishLabel = season.inProgress ? 'Pending' : '—'
-        let finishClass = ''
-
-        const madePlayoffs = season.madePlayoffs ?? (season.qualification === 'qualified'
-          ? true : season.qualification === 'not_qualified' ? false : null)
-        if (season.finish === 1) {
-          finishLabel = 'Champion'
-          finishClass = 'champion'
-        } else if (season.finish === 2) {
-          finishLabel = 'Runner-Up'
-          finishClass = 'runner-up'
-        } else if (season.finish === 3) {
-          finishLabel = '3rd'
-          finishClass = 'third'
-        }
-
-        return (
-          <div
-            className="history-profile-season-row"
-            key={season.season}
-          >
-            <div className="history-profile-season-year">
-              {season.season}{season.inProgress && <small className="history-progress-label">In progress · Week {season.completedThroughWeek}</small>}
-            </div>
-
-            <div className="history-profile-season-team">
-              {season.teamName ?? '—'}
-            </div>
-
-            <div>{record}</div>
-
-            <div>
-              {season.winPercentage.toFixed(1)}%
-            </div>
-
-            <div>
-              {formatScore(season.pointsFor)}{season.inProgress && <small className="history-progress-label">PA {formatScore(season.pointsAgainst)}</small>}
-            </div>
-
-            <div>{formatScore(scoringRow?.rawPPG ?? season.pointsPerGame)}</div>
-            <div>{formatAdjustedPPG(scoringRow)}</div>
-            <div>{formatPPGPlus(scoringRow?.ppgPlus)}</div>
-
-            <div
-              className={
-                madePlayoffs === null ? 'history-profile-playoff-pending' : madePlayoffs
-                  ? 'history-profile-playoff-yes'
-                  : 'history-profile-playoff-no'
-              }
-            >
-              {madePlayoffs === null ? 'Pending' : madePlayoffs ? 'Yes' : '—'}
-            </div>
-
-            <div
-              className={`history-profile-finish ${finishClass}`}
-            >
-              {finishLabel}
-            </div>
-          </div>
-        )
-      })}
-    </div>
-    </div>
-  </div>
+      {playoffs && <ManagerPlayoffs career={playoffs} mode={mode} setMode={setMode} />}
+      <ManagerSeasonHistory
+        profile={profile}
+        playoffs={playoffs}
+        scoringByYear={scoringByYear}
+        mode={mode}
+        onSelectSeason={onSelectSeason}
+      />
 
   <HeadToHeadCards
     managerId={managerId}

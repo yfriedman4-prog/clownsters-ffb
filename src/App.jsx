@@ -939,6 +939,14 @@ page !== 'history' &&
   page === 'manager-profile' &&
   selectedManagerId && (
     <ManagerProfile
+      onSelectSeason={(year, showBracket) => {
+        setActiveSeason(year)
+        setPage('history')
+        requestAnimationFrame(() => {
+          const target = showBracket ? '.post-bracket' : '.history-header'
+          document.querySelector(target)?.scrollIntoView()
+        })
+      }}
       managerId={selectedManagerId}
       historicalSeasons={historyScopes.gameEligibleSeasons}
       scopes={historyScopes}

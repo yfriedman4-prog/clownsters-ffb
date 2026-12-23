@@ -46,6 +46,7 @@ try {
         assert.deepEqual(values, metrics(career), name)
         assert.ok((await scoring.locator('h3').textContent()).includes(`${career.games} GP through ${includeCurrentSeason ? 2026 : 2025}`))
         if (!includeCurrentSeason && benchmarks[id]) assert.deepEqual([career.games, ...values], benchmarks[id])
+        await page.locator('.history-profile-seasons').getByRole('button', { name: 'Regular Season', exact: true }).click()
         const actual = await rows.evaluateAll(nodes => nodes.map(row =>
           [...row.children].map(cell => cell.textContent)))
         const expected = managerSeasons.filter(r => r.managerId === id).reverse()
@@ -72,7 +73,7 @@ try {
         if (id === 'yaakov') {
           const table = page.locator('.history-profile-season-table-wrap')
           const visible = await table.evaluate(element => {
-            const cells = element.querySelector('.history-profile-season-heading').children
+            const cells = element.querySelector('.history-profile-season-heading tr').children
             const bounds = element.getBoundingClientRect()
             const rect = i => cells[i].getBoundingClientRect()
             element.scrollLeft = rect(5).left - bounds.left - rect(0).width - 6
