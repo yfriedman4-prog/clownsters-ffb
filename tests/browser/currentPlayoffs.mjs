@@ -22,8 +22,10 @@ try {
     assert.equal(await p.locator('nav [aria-current]').innerText(),'Playoffs')
     assert.doesNotMatch(await p.locator('nav').innerText(),/Scenarios|Midseason/)
     const text = await root.innerText()
-    for (const s of ['130.98','128.18','170.40','160.64','Week 15','Week 16','December 23, 2026',
-      'Fantasy Record Book','inferred','Third place','Fifth place']) assert.ok(text.includes(s),s)
+    for (const s of ['130.98','128.18','170.40','160.64','Week 15','Week 16','Postseason','Semifinals','Third place','Fifth place']) assert.ok(text.includes(s),s)
+    assert.doesNotMatch(text,/Source and methodology|Fantasy Record Book|December 23|export|inferred|classification/i)
+    assert.equal(await root.locator('details + *').count(),0)
+    assert.equal(await root.locator('.draw-progress li').count(),3)
     assert.doesNotMatch(text,/0\.00/)
     assert.equal(await root.locator('details').evaluate(d => d.open),false)
     const tree = root.locator('.post-tree').first()

@@ -1590,5 +1590,67 @@
       },
       "status": "scheduled"
     }
-  ]
+  ],
+  "playoffQualification": {
+    "yaakov": {
+      "status": "qualified",
+      "verified": true,
+      "source": "2026 regular standings and FRB Week 15–16 pairings (2026-12-23)"
+    },
+    "finn": {
+      "status": "qualified",
+      "verified": true,
+      "source": "2026 regular standings and FRB Week 15–16 pairings (2026-12-23)"
+    },
+    "max": {
+      "status": "qualified",
+      "verified": true,
+      "source": "2026 regular standings and FRB Week 15–16 pairings (2026-12-23)"
+    },
+    "reoven": {
+      "status": "qualified",
+      "verified": true,
+      "source": "2026 regular standings and FRB Week 15–16 pairings (2026-12-23)"
+    },
+    "yaron": {
+      "status": "qualified",
+      "verified": true,
+      "source": "2026 regular standings and FRB Week 15–16 pairings (2026-12-23)"
+    },
+    "halpert": {
+      "status": "qualified",
+      "verified": true,
+      "source": "2026 regular standings and FRB Week 15–16 pairings (2026-12-23)"
+    },
+    "kotsias": {
+      "status": "not_qualified",
+      "verified": true,
+      "source": "2026 regular standings and FRB Week 15–16 pairings (2026-12-23)"
+    },
+    "jeremy": {
+      "status": "not_qualified",
+      "verified": true,
+      "source": "2026 regular standings and FRB Week 15–16 pairings (2026-12-23)"
+    },
+    "hasten": {
+      "status": "not_qualified",
+      "verified": true,
+      "source": "2026 regular standings and FRB Week 15–16 pairings (2026-12-23)"
+    },
+    "alex": {
+      "status": "not_qualified",
+      "verified": true,
+      "source": "2026 regular standings and FRB Week 15–16 pairings (2026-12-23)"
+    },
+    "jeff": {
+      "status": "not_qualified",
+      "verified": true,
+      "source": "2026 regular standings and FRB Week 15–16 pairings (2026-12-23)"
+    },
+    "yair": {
+      "status": "not_qualified",
+      "verified": true,
+      "source": "2026 regular standings and FRB Week 15–16 pairings (2026-12-23)"
+    }
+  }
 }

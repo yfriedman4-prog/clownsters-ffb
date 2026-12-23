@@ -15,7 +15,7 @@ import { validNavigationPage } from '../src/utils/navigation.js'
 const history = loadHistory()
 const registry = JSON.parse(fs.readFileSync('src/data/history/managers.json'))
 const base = structuredClone(history[2026])
-for (const field of ['postseasonSource','postseasonMatchups','postseasonCompletedThroughWeek']) delete base[field]
+for (const field of ['postseasonSource','postseasonMatchups','postseasonCompletedThroughWeek','playoffQualification']) delete base[field]
 base.lifecycle.phase = 'postseason_pending'
 
 // Exercise the original ZIP when available. Rebuild the unchanged regular rows
@@ -52,7 +52,12 @@ test('Week 14 digest, 94 source rows and separate completion markers', () => {
   assert.deepEqual(candidate.seasonTeams,base.seasonTeams)
   assert.deepEqual(candidate.lifecycle,{ phase:'postseason',regularSeasonComplete:true,leagueSeasonComplete:false })
   assert.deepEqual([candidate.completedThroughWeek,candidate.postseasonCompletedThroughWeek,candidate.podium],[14,15,null])
-  if (history[2026].postseasonSource?.exportDate === input.date) assert.deepEqual(candidate,history[2026])
+  if (history[2026].postseasonSource?.exportDate === input.date) {
+    const snapshot = structuredClone(history[2026])
+    delete snapshot.playoffQualification
+    assert.deepEqual(candidate,snapshot)
+    assert.deepEqual(run(input,history[2026]).candidate,history[2026])
+  }
   assert.equal(history[2026].postseasonMatchups.filter(g => g.week === 15).length,4)
 })
 test('completion is explicit, scheduled placeholders are removed', () => {

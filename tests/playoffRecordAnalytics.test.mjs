@@ -12,7 +12,7 @@ import {
 
 const history = loadHistory()
 const managerIds = JSON.parse(fs.readFileSync('src/data/history/managers.json')).managers.map(m => m.id)
-const scopes = buildHistoryScopes(history, { managerIds })
+const scopes = buildHistoryScopes(history, { managerIds, includeCurrentSeason:false })
 const { careers, brackets } = buildPlayoffArchive(scopes)
 const model = buildPlayoffRecords(scopes)
 const { records } = model
@@ -31,7 +31,7 @@ test('reconcile archived playoff observations, outcomes and participation', () =
   assert.equal(records.highestScore.eligible,180)
   assert.equal(records.closestVictory.eligible,90)
   assert.equal(records.lowestSeed.eligible,18)
-  assert.deepEqual(model,buildPlayoffRecords(buildHistoryScopes(history,{managerIds,includeCurrentSeason:false})))
+  assert.deepEqual(model,buildPlayoffRecords(buildHistoryScopes(Object.values(history).filter(s => s.season < 2026),{managerIds})))
 })
 
 const expected = {

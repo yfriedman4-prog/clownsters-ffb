@@ -79,7 +79,8 @@ function Holder({ holder, record, getManagerName, go }) {
           <Matchup key={i} game={game} getManagerName={getManagerName} go={go} />)}
       </> : denominator ? <span>
         {holder[numerator]} {units[numerator]} / {holder[denominator]} {units[denominator]}
-      </span> : <span>{record.minimum ? holder.games + ' playoff games' : holder.eligibleCount + ' completed seasons'}</span>}
+      </span> : <span>{record.minimum ? holder.games + ' playoff games' : holder.eligibleCount + ' completed seasons'}
+        {(record.field === 'appearances' ? holder.currentAppearance : holder.currentBye) && ' + current season'}</span>}
   </div>
 }
 
@@ -89,7 +90,7 @@ export default function PlayoffRecords({ scopes, modes, setModes, onRecordLink, 
     <div className="pr-intro">
       <div className="eyebrow">ALL-TIME · {seasons} HISTORICAL SEASONS · {games} GAMES</div>
       <h2>Playoff Records</h2>
-      <p>Completed seasons only, regardless of the current-season switch. Only championship-bracket games count. Byes are achievements. Third-place and consolation games are excluded.
+      <p>Confirmed playoff appearances and first-round byes include the current season when enabled. All other playoff records use completed seasons. Only championship-bracket games count. Byes are achievements. Third-place and consolation games are excluded.
         Historical seeds are inferred from results and pairings.</p>
       <details>
         <summary>Scoring, eligibility and streak rules</summary>

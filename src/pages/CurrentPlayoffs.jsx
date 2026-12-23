@@ -49,14 +49,12 @@ function Draw({ draw, getManagerName, secondary = false }) {
 }
 
 export default function CurrentPlayoffs({ season, getManagerName }) {
-  const { source, through, upcomingThrough, warnings, championship, consolation, progress } = currentPlayoffs(season)
-  const date = source && new Date(source.exportDate).toLocaleDateString('en-US', { dateStyle:'long', timeZone:'UTC' })
+  const { source, through, warnings, championship, consolation, progress } = currentPlayoffs(season)
   return <article className="current-draw post-bracket">
     <div className="eyebrow">{season.season} · Postseason {source ? 'in progress' : 'pending'}</div>
     <h1>Playoffs</h1>
     <p>Regular season complete through Week {season.regularSeasonEndWeek}.
-      {through > season.regularSeasonEndWeek && ' Results verified through Week ' + through + '.'}
-      {date && ' Manual export · ' + date}</p>
+      {through > season.regularSeasonEndWeek && ' Results verified through Week ' + through + '.'}</p>
     {warnings.length ? <p role="alert">{warnings.join(' ')}</p> : championship && <>
       <ol className="draw-progress">{rounds.map((name,i) =>
         <li key={name} className={progress[i].toLowerCase().replace(' ','-')}>{name}<small>{progress[i]}</small></li>)}</ol>
@@ -67,11 +65,5 @@ export default function CurrentPlayoffs({ season, getManagerName }) {
         <Draw draw={consolation} getManagerName={getManagerName} secondary />
       </details>
     </>}
-    <h2>Source and methodology</h2>
-    <p>{source ? source.provider + ' · Manual export dated ' + date + '.' : 'Awaiting postseason export.'}
-      {upcomingThrough > through && ' Upcoming matchups through Week ' + upcomingThrough + '.'}</p>
-    <p>Seeds are inferred from regular-season win percentage, then points for.
-      Round and placement classifications are inferred from league settings, pairings and advancement.
-      The export provides no official Yahoo seed or round labels.</p>
   </article>
 }
