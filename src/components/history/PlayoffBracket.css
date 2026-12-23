@@ -1,0 +1,80 @@
+.post-bracket { margin-bottom: 32px; }
+.post-bracket small { color: #a1aec5; font-size: 12px; font-weight: 500; }
+.post-tree {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto 1fr 1fr;
+  gap: 20px 32px;
+}
+.post-round { display: grid; gap: 12px; min-width: 0; }
+.post-tree .post-round { grid-row: 1 / 4; grid-template-rows: subgrid; row-gap: inherit; align-items: center; }
+.post-round h3 { font-size: 16px; margin: 0; }
+.post-round h3 small { margin-left: 6px; white-space: nowrap; }
+.post-game {
+  position: relative;
+  border-radius: 14px;
+  background: #111725;
+  border: 1px solid #303b51;
+}
+.post-game button {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  width: 100%;
+  padding: 13px 12px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  font-size: 14px;
+  color: #bdc8dc;
+  cursor: pointer;
+}
+.post-game button + button { border-top: 1px solid #283249; }
+.post-name { flex: 1; overflow-wrap: anywhere; font-weight: 600; }
+.post-name small { display: block; margin-top: 4px; }
+.post-game button:hover .post-name { text-decoration: underline; }
+.post-game strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.post-game .post-win { color: #8ce6c3; }
+.post-seed { color: #acbbd4; font-size: 12px; }
+.post-game.championship { grid-row: 2 / 4; border-color: #b59656; }
+.post-game.championship .post-win, .post-game.championship .post-win small { color: #ffda89; }
+.post-bracket > .post-round {
+  margin: 26px 0 14px;
+  padding-top: 20px;
+  border-top: 1px solid #283249;
+  max-width: 420px;
+}
+@media (min-width: 851px) {
+  .post-tree .post-game:not(.championship)::after, .post-game.championship::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    width: 34px;
+    border-top: 2px solid #50627e;
+  }
+  .post-tree .post-game.semifinal::after { width: 17px; }
+  .post-game.championship::before { left: -17px; width: 17px; }
+  .post-tree .post-round:nth-child(2) { position: relative; }
+  .post-tree .post-round:nth-child(2)::before {
+    content: "";
+    grid-row: 2 / 4;
+    position: absolute;
+    right: -17px;
+    top: calc(25% - 5px);
+    bottom: calc(25% - 5px);
+    border-right: 2px solid #50627e;
+  }
+}
+@media (max-width: 850px) {
+  .post-tree { display: block; }
+  .post-tree .post-round { grid-template-rows: auto; margin-bottom: 24px; row-gap: 12px; }
+  .post-game.championship { grid-row: auto; }
+  .post-bracket > .post-round { max-width: none; }
+}
+
+/* Long podium names can otherwise widen the entire season page at 320px. */
+@media (max-width: 560px) {
+  .history-podium .podium-card { min-width: 0; overflow-wrap: anywhere; }
+}
