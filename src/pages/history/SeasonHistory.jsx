@@ -1,3 +1,4 @@
+import PlayoffBracket from '../../components/history/PlayoffBracket.jsx'
 import { useState } from 'react'
 import { ScoringHeaders, ScoringValues } from '../../components/history/ScoringColumns.jsx'
 import { useHistoryScoring } from '../../components/history/useHistoryScoring.js'
@@ -412,6 +413,9 @@ function SeasonHistory({
             ))}
         </div>
       </div>
+      {showPodium && !activeHistoricalSeason.integration && (
+        <PlayoffBracket season={activeHistoricalSeason} getManagerName={getManagerName} onSelectManager={onSelectManager} />
+      )}
     </section>
   )
 }
