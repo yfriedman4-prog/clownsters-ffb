@@ -1,0 +1,60 @@
+.manager-playoffs {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #232b3c;
+  border-radius: 12px;
+  background: #111725;
+  color: #a9b6cd;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.manager-playoffs .history-profile-section-heading,
+.mp-points, .mp-modes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.manager-playoffs .history-profile-section-heading { justify-content: space-between; }
+.mp-modes { gap: 4px; }
+.manager-playoffs button {
+  border: 0;
+  background: transparent;
+  color: #a6c8ff;
+  padding: 10px 12px;
+  border-radius: 7px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.manager-playoffs button:hover { text-decoration: underline; }
+.mp-modes button[aria-pressed=true] { background: #263755; color: #f4f6fb; }
+.mp-grid, .mp-comparison { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.mp-grid > div { padding: 17px 14px; border: 1px solid #20283a; }
+.mp-grid span, .mp-grid small { font-size: 12px; }
+.mp-grid strong { display: block; font-size: 21px; margin: 7px 0; color: #f4f6fb; }
+.mp-grid > div:nth-child(2) strong { color: #8ce6c3; }
+.mp-grid > div:last-child strong, .mp-history .mp-winner { color: #ffda89; }
+.mp-comparison { grid-template-columns: repeat(3, 1fr); gap: 12px; background: #0e1421; padding: 16px 20px; }
+.mp-comparison b { display: block; margin-top: 5px; font-size: 16px; }
+.manager-playoffs b { color: #eef3fc; }
+.manager-playoffs p { margin: 14px 20px; line-height: 1.55; }
+.mp-points { gap: 8px 24px; }
+.mp-history { overflow-x: auto; }
+.mp-history table { border-collapse: collapse; width: 100%; min-width: 660px; text-align: left; }
+.mp-history td, .mp-history th { padding: 5px 12px; border-top: 1px solid #232b3c; }
+.mp-history td { color: #d6deed; }
+.mp-history td:nth-child(2) { overflow-wrap: anywhere; max-width: 260px; }
+.mp-history thead th { background: #0e1421; padding-block: 12px; }
+.mp-history th:first-child { position: sticky; left: 0; background: #111725; width: 76px; }
+@media (max-width: 900px) {
+  .mp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .mp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mp-grid > div { padding: 12px 10px; }
+  .mp-comparison { grid-template-columns: 1fr; }
+  .mp-comparison > div { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+  .mp-comparison b { margin: 0; }
+  .mp-modes button { padding-inline: 9px; }
+}

@@ -1,3 +1,5 @@
+import ManagerPlayoffs from '../../components/history/ManagerPlayoffs.jsx'
+import { buildManagerPlayoffs } from '../../utils/managerPlayoffAnalytics.js'
 import { formatAdjustedPPG, formatScore, formatRawPPG, formatPPGPlus } from '../../utils/scoreDisplay.js'
 import { useMemo } from 'react'
 import { normalizeScoringScopes } from '../../utils/scoringAnalytics'
@@ -10,6 +12,7 @@ function ManagerProfile({
   h2hSeasons,
   getManagerName,
   onBack,
+  onSelectSeason,
   onSelectRivalry,
   scopes,
   inclusionControl,
@@ -19,6 +22,8 @@ function ManagerProfile({
     () => normalizeScoringScopes(scopes),
     [scopes]
   )
+  const playoffs = useMemo(() => buildManagerPlayoffs(scopes, scoring), [scopes, scoring])
+    .find(row => row.managerId === managerId)
   const through = scoring.seasons.at(-1)?.season
   const historical = scoring.careers.find(row => row.managerId === managerId)
   const scoringByYear = new Map(scoring.managerSeasons
@@ -245,6 +250,7 @@ function ManagerProfile({
     })}
   </div>
 </div>
+{playoffs && <ManagerPlayoffs career={playoffs} onSelectSeason={onSelectSeason} />}
 <div className="history-profile-seasons">
   <div className="history-profile-section-heading">
     <div>
