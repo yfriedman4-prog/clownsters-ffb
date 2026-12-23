@@ -304,7 +304,7 @@ function App() {
   const [rivalryOpponentId, setRivalryOpponentId] = useState(savedNavigation?.rivalryOpponentId ?? null)
   const [managersView, setManagersView] = useState(savedNavigation?.managersView === 'matrix' ? 'matrix' : 'profiles')
   const [managerProfileOrigin, setManagerProfileOrigin] = useState(
-    ['overview', 'managers', 'history'].includes(savedNavigation?.managerProfileOrigin)
+    ['overview', 'managers', 'history', 'records'].includes(savedNavigation?.managerProfileOrigin)
       ? savedNavigation.managerProfileOrigin : 'overview'
   )
 
@@ -438,6 +438,14 @@ const [powerSort, setPowerSort] = useState({
   key: 'powerRank',
   direction: 'asc',
 })
+const [playoffView, setPlayoffView] = useState(null)
+const [recordOrigin, setRecordOrigin] = useState(null)
+const returnToRecords = () => {
+  setPlayoffView(current => current ?? {})
+  setPage('records')
+  requestAnimationFrame(() => document.getElementById(recordOrigin)?.focus())
+  setRecordOrigin(null)
+}
 const handleStandingsSort = (key) => {
   setStandingsSort((current) => {
     if (current.key === key) {
@@ -687,7 +695,7 @@ const cumulativePointsChartData = Array.from(
 })
   return (
     <div className="app">
-      <DashboardNavigation season={currentSeason} mode={mode} page={['manager-profile','rivalry-detail'].includes(page) ? managerProfileOrigin : page} onModeChange={switchSection} onPageChange={id=>{setPage(id);if(id==='teams')setSelectedTeam(null)}} />
+      <DashboardNavigation season={currentSeason} mode={mode} page={['manager-profile','rivalry-detail'].includes(page) ? managerProfileOrigin : page} onModeChange={switchSection} onPageChange={id=>{setRecordOrigin(null);setPage(id);if(id==='teams')setSelectedTeam(null)}} />
   {mode === 'history' && page === 'history' && (
   <div className="season navigation-season">
     <select
@@ -929,6 +937,21 @@ page !== 'history' &&
 )}
 {mode === 'history' && page === 'records' && (
   <RecordBook
+    playoffView={playoffView}
+    setPlayoffView={setPlayoffView}
+    onRecordLink={(origin, { managerId, season }) => {
+      setRecordOrigin(origin)
+      if (season != null) {
+        setActiveSeason(season)
+        setPage('history')
+        requestAnimationFrame(() => document.querySelector('.post-bracket')?.scrollIntoView())
+      } else {
+        setSelectedManagerId(managerId)
+        setManagerProfileOrigin('records')
+        setPage('manager-profile')
+        requestAnimationFrame(() => document.querySelector('.history-profile-back')?.focus())
+      }
+    }}
     scopes={historyScopes}
     inclusionControl={<HistoryInclusionControl scopes={historyScopes} onChange={changeHistoryInclusion}/>}
     historicalSeasons={completedHistoricalSeasons}
@@ -953,10 +976,10 @@ page !== 'history' &&
       inclusionControl={<HistoryInclusionControl scopes={historyScopes} onChange={changeHistoryInclusion}/>}
       h2hSeasons={embeddedH2HSeasons(historyScopes)}
       getManagerName={getManagerName}
-      onBack={() => setPage(managerProfileOrigin)}
+      onBack={managerProfileOrigin === 'records' ? returnToRecords : () => setPage(managerProfileOrigin)}
       onSelectRivalry={(opponentId) => { setRivalryOpponentId(opponentId); setPage('rivalry-detail') }}
       backLabel={
-  managerProfileOrigin === 'managers'
+  managerProfileOrigin === 'records' ? 'Playoff Records' : managerProfileOrigin === 'managers'
     ? 'Managers'
     : managerProfileOrigin === 'history' ? 'Seasons' : 'Overview'
 }
@@ -1985,6 +2008,9 @@ page !== 'history' &&
       </div>
     </div>
   </section>
+)}
+{page === 'history' && recordOrigin && (
+  <button type="button" className="history-profile-back" onClick={returnToRecords}>← Back to Playoff Records</button>
 )}
 {page === 'history' && (
   <SeasonHistory

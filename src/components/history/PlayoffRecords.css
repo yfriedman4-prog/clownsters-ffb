@@ -1,0 +1,73 @@
+.record-view {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 16px;
+}
+.record-view button {
+  background: #182840;
+  color: #c3d6f1;
+  border: 1px solid #3b5476;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+.record-view button[aria-pressed=true] { background: #e7b654; color: #111827; border-color: #e7b654; }
+.playoff-records { min-width: 0; overflow-wrap: anywhere; }
+.pr-intro { margin: 14px 0; padding: 18px; border-left: 3px solid #e7b654; background: #101a2b; border-radius: 8px; }
+.pr-intro h2 { margin: 6px 0; }
+.pr-intro p, .pr-intro summary { font-size: 13px; line-height: 1.6; color: #b5c6df; }
+.pr-intro summary { cursor: pointer; color: #95bfff; font-weight: 700; }
+.pr-group h3 { margin: 26px 0 12px; font-size: 18px; }
+.playoff-records .record-book-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr)); }
+.playoff-records .pr-group:last-child .record-book-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.playoff-records .record-book-card { padding: 18px; scroll-margin-top: 24px; }
+.playoff-records .record-book-card-label { margin-top: 0; line-height: 1.5; min-height: 32px; color: #a6bee6; }
+.playoff-records .record-book-card small { color: #9eb2cf; font-size: 12px; }
+.playoff-records .record-book-card .record-book-holders { margin: 12px 0 0; padding: 0; min-height: 0; }
+.playoff-records .record-book-holder { line-height: 1.5; align-items: flex-start; }
+.playoff-records .record-book-holder + .record-book-holder { border-top: 1px solid #30425d; padding-top: 10px; }
+.playoff-records .record-book-holder button {
+  font: inherit;
+  font-size: 14px;
+  color: #eef4ff;
+  font-weight: 700;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  padding: 4px 0;
+  cursor: pointer;
+}
+.playoff-records .record-book-holder button:hover { text-decoration: underline; }
+.playoff-records .record-book-holder span { color: #b5c6df; font-size: 13px; line-height: 1.55; }
+.pr-match { display: grid; gap: 3px; }
+.playoff-records .pr-match button { color: #94c2ff; font-size: 13px; }
+.pr-match b { color: #f4f6fb; }
+.pr-match + .pr-match { margin-top: 8px; }
+@media (max-width: 900px) {
+  .playoff-records .pr-group:last-child .record-book-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 560px) {
+  .playoff-records .pr-group:last-child .record-book-grid { grid-template-columns: 1fr; }
+  .record-view button { padding: 10px 8px; font-size: 12px; }
+  .playoff-records .record-book-card { padding: 15px; }
+}
+@media (min-width: 1200px) {
+  .playoff-records .pr-group:first-of-type .record-book-grid { grid-template-columns: repeat(5,minmax(0,1fr)); }
+  .playoff-records .pr-group:first-of-type .record-book-card-label { min-height: 46px; }
+}
+@media (min-width: 768px) {
+  #playoff-rawPPG .record-book-card-summary {
+    display: grid;
+    grid-template-columns: 40% 25% 1fr;
+    align-items: center;
+  }
+  #playoff-rawPPG .record-book-card-label { min-height: 0; }
+  #playoff-rawPPG .record-scoring-mode { grid-column: 1; grid-row: 2; justify-self: start; max-width: 100%; margin: 0; }
+  #playoff-rawPPG .record-book-card-value { grid-column: 2; grid-row: 1; padding: 0; margin: 0; }
+  #playoff-rawPPG small { grid-column: 2; grid-row: 2; }
+  #playoff-rawPPG .record-book-holders { grid-column: 3; grid-row: 1 / 3; padding-right: 50px; margin: 0; }
+}
