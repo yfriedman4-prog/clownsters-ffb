@@ -1,17 +1,14 @@
-import { useState } from 'react'
+import { modes, record } from './profileScoring.js'
 import { formatScore, formatPPGPlus } from '../../utils/scoreDisplay.js'
 import './ManagerPlayoffs.css'
 
-const modes = { rawPPG: 'Raw PPG', adjustedPPG: 'aPPG', ppgPlus: 'PPG+' }
 const percent = value => value == null ? '—' : (100 * value).toFixed(1) + '%'
-const record = row => row.games ? [row.wins, row.losses, ...(row.ties ? [row.ties] : [])].join('–') : '—'
 
 function Metric({ label, value, detail }) {
   return <div><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>
 }
 
-export default function ManagerPlayoffs({ career, onSelectSeason }) {
-  const [mode, setMode] = useState('rawPPG')
+export default function ManagerPlayoffs({ career, mode, setMode }) {
   const index = mode === 'ppgPlus'
   const format = index ? formatPPGPlus : formatScore
   const regular = career.regular[mode]
@@ -56,22 +53,6 @@ export default function ManagerPlayoffs({ career, onSelectSeason }) {
           <span>PA / game <b>{formatScore(career.paPerGame)}</b></span>
         </p>}
       </>}
-      <div className="mp-history" role="region" aria-label="Playoff history" tabIndex={0}>
-        <table>
-          <thead><tr><th>Season</th><th>Team</th><th>Seed</th><th>Bye</th><th>W–L</th><th>{modes[mode]}</th><th>Outcome</th></tr></thead>
-          <tbody>{career.seasons.map(s => (
-            <tr key={s.season}>
-              <th scope="row"><button type="button" onClick={() => onSelectSeason(s.season)}>{s.season}</button></th>
-              <td>{s.teamName}</td>
-              <td>{s.seed ?? '—'}</td>
-              <td>{s.bye == null || !s.qualified ? '—' : s.bye ? 'Yes' : 'No'}</td>
-              <td>{record(s)}</td>
-              <td>{format(s[mode])}</td>
-              <td className={s.outcome === 'Champion' ? 'mp-winner' : ''}>{s.outcome}</td>
-            </tr>
-          ))}</tbody>
-        </table>
-      </div>
       <p>Seeds are inferred. Only championship-bracket games count toward records and scoring. Byes, third place and consolation games are excluded.</p>
     </section>
   )

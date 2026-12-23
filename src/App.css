@@ -2445,79 +2445,68 @@ button.history-manager-name:hover {
 }
 
 .history-profile-season-table {
-  min-width: 980px;
-}
-
-.history-profile-season-row {
-  display: grid;
-  grid-template-columns:
-    78px minmax(170px, 1fr) 76px 64px 92px
-    repeat(3, 64px) 78px 82px;
-  gap: 12px;
-  align-items: center;
-  min-height: 50px;
-  padding: 0 20px;
-  border-bottom: 1px solid #20283a;
-  color: #aeb8cb;
+  width: 100%;
+  min-width: 690px;
+  border-spacing: 0;
+  color: #bcc7dc;
   font-size: 13px;
-}
-
-/* Keep the season visible when the scoring columns scroll into view. */
-.history-profile-season-row > :first-child {
-  position: sticky;
-  left: 0;
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  background: #111725;
-}
-
-.history-profile-season-heading > :first-child {
-  background: #0e1420;
-}
-
-@media (max-width: 600px) {
-  .history-profile-season-row {
-    gap: 8px;
-    grid-template-columns: 70px minmax(170px, 1fr) 76px 64px 92px
-      repeat(3, 56px) 78px 82px;
-  }
-}
-
-.history-profile-season-row:last-child {
-  border-bottom: 0;
-}
-
-.history-profile-season-heading {
-  min-height: 40px;
-  background: #0e1420;
-  color: #69768e;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.8px;
-}
-
-.history-profile-season-row > *:not(:nth-child(2)) {
+  font-variant-numeric: tabular-nums;
   text-align: center;
 }
-
-.history-profile-season-heading > :nth-child(2),
-.history-profile-season-team {
+.history-profile-season-table :is(th, td) {
+  padding: 8px 10px;
+  height: 48px;
+  border-bottom: 1px solid #20283a;
+  white-space: nowrap;
+}
+.history-profile-season-heading th {
+  background: #0e1420;
+  color: #a2b2cf;
+  font-size: 12px;
+  height: 36px;
+}
+.history-profile-season-heading .regular-group { background: #192941; color: #accfff; }
+.history-profile-season-heading .playoff-group { background: #15312f; color: #8ce6c3; }
+.history-profile-season-table .playoff-start { border-left: 1px solid #304057; }
+.history-profile-season-table .playoff-start small {
+  display: block;
+  color: #8ce6c3;
+  font-weight: 700;
+}
+.history-profile-season-table .history-profile-finish small {
+  display: block;
+  color: #adbbd2;
+  font-weight: 500;
+  margin-top: 3px;
+}
+.history-profile-season-table tr:first-child > th:nth-child(2),
+.history-profile-season-table .history-profile-season-team {
+  min-width: 150px;
+  max-width: 240px;
   text-align: left;
-}
-
-.history-profile-season-year {
-  color: #f4f6fb;
-  font-weight: 800;
-}
-
-.history-profile-season-team {
-  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
   color: #f4f6fb;
   font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+.history-profile-season-heading tr:first-child > th:first-child,
+.history-profile-season-table .history-profile-season-year {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 74px;
+  padding: 4px;
+  box-shadow: 1px 0 #232b3c;
+}
+.history-profile-season-table .history-profile-season-year {
+  background: #111725;
+  white-space: normal;
+}
+.history-profile-seasons .mp-modes { font-size: 13px; }
+@media (max-width: 600px) {
+  .history-profile-season-table :is(th, td) { padding-inline: 6px; }
+  .history-profile-seasons .mp-modes { gap: 2px; font-size: 12px; }
+  .history-profile-seasons .mp-modes button { padding-inline: 7px; }
 }
 
 .history-profile-playoff-yes {

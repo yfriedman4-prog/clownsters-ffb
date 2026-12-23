@@ -56,6 +56,7 @@ try{
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Directory overflow ${width}`)
   if([1440,390,320].includes(width)){await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:`${out}/directory-${width}.png`})}
   await p.locator('.history-directory-card').filter({hasText:'Yaakov Friedman'}).click()
+  await p.locator('.history-profile-seasons').getByRole('button',{name:'Regular Season',exact:true}).click()
   const row=p.locator('.history-profile-season-row').filter({hasText:'2026'})
   assert.equal(await row.count(),1);assert.match(await row.textContent(),new RegExp(`In progress.*Week ${cutoff}`));assert.match(await row.textContent(),new RegExp((yaakov.pointsFor/yaakov.games).toFixed(2)));assert.equal(await row.locator('.history-progress-label').last().textContent(), `PA ${formatScore(yaakov.pointsAgainst)}`);assert.match(await row.textContent(),/Pending/)
   const scores=()=>p.locator('.h2h-opponent-record>strong').allTextContents()
